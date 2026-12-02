@@ -135,11 +135,12 @@ function productionChip(prod) {
 
 function ownedLine(info, st) {
   if (info.category === "research") return st.level > 0 ? "✅ <b>Researched</b>" : "Not researched";
-  if (info.max_level) {
+  if (info.max_level && info.max_level <= 10) {
     const stars = Array.from({ length: info.max_level }, (_, i) =>
       i < st.level ? "★" : `<span class="off">★</span>`).join("");
     return `<span class="stars">${stars}</span> Level <b>${st.level}</b> / ${info.max_level}`;
   }
+  if (info.max_level) return `Level <b>${st.level}</b> / ${info.max_level}`;
   return `Owned: <b>${st.level}</b>`;
 }
 
@@ -150,7 +151,7 @@ function priceHtml(cost, wallet) {
     cost.knowledge ? `<span class="kp ${shortK}" data-price="knowledge">${fmt(cost.knowledge)} KP</span>` : ""}</div>`;
 }
 
-export function itemCard(info, st, wallet, buyMode) {
+export function itemCard(info, st, wallet, buyMode, extra = "") {
   const maxed = st.max_level !== null && st.level >= st.max_level;
   const locked = !st.unlocked;
   const classes = ["card", locked ? "locked" : "", maxed ? "maxed" : ""].join(" ");
@@ -181,7 +182,7 @@ export function itemCard(info, st, wallet, buyMode) {
     </div>
     <p class="card-desc">${esc(info.description)}</p>
     <div class="chips">${chips.join("")}${st.level ? productionChip(st.production) : ""}</div>
-    <div class="card-foot">${foot}</div>
+    <div class="card-foot">${foot}</div>${extra}
   </article>`;
 }
 
@@ -210,6 +211,16 @@ function groupBy(list, keyFn) {
     map.get(key).push(item);
   }
   return map;
+}
+
+const CATEGORY_LABEL = { building: "Campus", staff: "Staff", faculty: "Faculties", research: "Research" };
+
+/** The pop-up shown when a building is clicked on the campus map. */
+export function renderInspector(container, info, st, wallet, buyMode) {
+  const tools = `<div class="insp-tools"><button type="button" class="insp-link" data-goto="${esc(info.category)}">
+    See all ${CATEGORY_LABEL[info.category] ?? ""} →</button></div>`;
+  container.innerHTML = `<button type="button" class="insp-close" data-close aria-label="Close">✕</button>${
+    itemCard(info, st, wallet, buyMode, tools)}`;
 }
 
 /** Cheap per-frame update: highlight what is affordable with the interpolated wallet. */

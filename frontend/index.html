@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>University Tycoon: UDG Edition</title>
   <meta name="description" content="Start with one student. End with an educational empire.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
@@ -10,101 +10,122 @@
   <script type="module" src="/js/game.js"></script>
 </head>
 <body>
-  <div class="app" id="app">
-    <!-- ============================================================ top bar -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="crest" aria-hidden="true">🎓</div>
-        <div>
-          <h1 id="university-name">University Tycoon</h1>
-          <div class="rank-line"><span class="rank-badge" id="rank-badge">…</span><span class="tagline">Start with one student. End with an educational empire.</span></div>
-        </div>
-      </div>
+  <!-- The campus itself: an isometric world drawn on a canvas (js/world.js). -->
+  <canvas class="world" id="world" aria-label="Your campus. Drag to move, scroll to zoom, click buildings."></canvas>
+
+  <!-- ============================================================ HUD -->
+  <div class="hud">
+    <div class="hud-tl">
+      <button class="uni-card" id="career-btn" type="button" data-tip="Your career. Click for the full career ladder and achievements.">
+        <span class="crest" aria-hidden="true">🎓</span>
+        <span class="uni-text">
+          <span class="uni-name" id="university-name">University Tycoon</span>
+          <span class="rank-badge" id="rank-badge">…</span>
+        </span>
+      </button>
+
       <div class="resources" id="resources">
         <div class="res res-budget" data-tip="Budget: buys buildings, staff and research. Comes from tuition, offices and your clicks.">
           <span class="res-icon">💶</span>
-          <div><div class="res-value" id="res-budget">€0</div><div class="res-rate" id="rate-budget">+0/s</div></div>
+          <span class="res-body"><span class="res-value" id="res-budget">€0</span><span class="res-rate" id="rate-budget">+0/s</span></span>
         </div>
         <div class="res res-knowledge" data-tip="Knowledge Points: produced by staff, students and labs. Needed for faculties and research.">
           <span class="res-icon">🧠</span>
-          <div><div class="res-value" id="res-knowledge">0 KP</div><div class="res-rate" id="rate-knowledge">+0/s</div></div>
+          <span class="res-body"><span class="res-value" id="res-knowledge">0 KP</span><span class="res-rate" id="rate-knowledge">+0/s</span></span>
         </div>
         <div class="res res-reputation" data-tip="Reputation: attracts new students and unlocks promotions.">
           <span class="res-icon">⭐</span>
-          <div><div class="res-value" id="res-reputation">0</div><div class="res-rate" id="rate-reputation">+0/s</div></div>
+          <span class="res-body"><span class="res-value" id="res-reputation">0</span><span class="res-rate" id="rate-reputation">+0/s</span></span>
         </div>
         <div class="res res-students" data-tip="Students: pay tuition and study. Limited by the seats in your buildings.">
           <span class="res-icon">🎒</span>
-          <div><div class="res-value" id="res-students">1</div><div class="res-rate" id="rate-students">0 / 0 seats</div></div>
+          <span class="res-body"><span class="res-value" id="res-students">1</span><span class="res-rate" id="rate-students">0 seats</span></span>
         </div>
       </div>
-      <button class="icon-btn" id="menu-btn" type="button" aria-label="Menu" title="Menu">⚙️</button>
-    </header>
 
-    <main class="layout">
-      <!-- ========================================================== left column -->
-      <aside class="side">
-        <section class="panel clicker-panel">
-          <div class="desk">
-            <button class="document" id="click-btn" type="button" aria-label="Approve another administrative document">
-              <span class="doc-paper">
-                <span class="doc-title">FORM 27-B/6</span>
-                <span class="doc-line w90"></span><span class="doc-line w70"></span><span class="doc-line w80"></span>
-                <span class="doc-line w60"></span><span class="doc-line w75"></span>
-                <span class="doc-sign">signature: ______</span>
-              </span>
-              <span class="stamp" id="stamp">APPROVED</span>
-            </button>
-            <div class="floaters" id="floaters" aria-hidden="true"></div>
-          </div>
-          <div class="click-cta">Approve Another Administrative Document</div>
-          <div class="click-info"><span id="click-value">+€1</span> per document · <span id="docs-count">0</span> approved</div>
-        </section>
-
-        <section class="panel rank-panel">
-          <div class="panel-head"><h2>Career</h2><span class="muted" id="rank-step">1 / 6</span></div>
-          <div class="rank-title" id="rank-title">Student Representative</div>
-          <p class="rank-motto" id="rank-motto"></p>
-          <div id="rank-next"></div>
-        </section>
-
-        <section class="panel effects-panel" id="effects-panel" hidden>
-          <div class="panel-head"><h2>Active effects</h2></div>
-          <ul class="effects" id="effects"></ul>
-        </section>
-      </aside>
-
-      <!-- ========================================================== right column -->
-      <section class="main">
-        <nav class="tabs" id="tabs" role="tablist">
-          <button class="tab active" data-tab="building" role="tab">🏫 <span>Campus</span></button>
-          <button class="tab" data-tab="faculty" role="tab">🏛️ <span>Faculties</span></button>
-          <button class="tab" data-tab="staff" role="tab">👩‍🏫 <span>Staff</span></button>
-          <button class="tab" data-tab="research" role="tab">🔬 <span>Research</span></button>
-          <button class="tab" data-tab="events" role="tab">📢 <span>Events</span><i class="dot" id="events-dot" hidden></i></button>
-          <button class="tab" data-tab="achievements" role="tab">🏆 <span>Achievements</span></button>
-        </nav>
-        <div class="tab-toolbar" id="tab-toolbar">
-          <p class="tab-intro" id="tab-intro"></p>
-          <div class="buy-mode" id="buy-mode" role="group" aria-label="Buy quantity">
-            <button type="button" class="active" data-mode="1">x1</button>
-            <button type="button" data-mode="max">Max</button>
-          </div>
-        </div>
-        <div class="tab-content" id="tab-content"></div>
+      <section class="career" id="career">
+        <div class="career-head"><span class="rank-title" id="rank-title">Student Representative</span><span class="rank-step" id="rank-step">1 / 6</span></div>
+        <p class="rank-motto" id="rank-motto"></p>
+        <div id="rank-next"></div>
       </section>
-    </main>
+    </div>
+
+    <div class="hud-tr">
+      <div class="round-row">
+        <button class="round sm" id="zoom-in" type="button" aria-label="Zoom in" data-tip="Zoom in">➕</button>
+        <button class="round sm" id="zoom-out" type="button" aria-label="Zoom out" data-tip="Zoom out">➖</button>
+        <button class="round sm" id="home-btn" type="button" aria-label="Back to the main hall" data-tip="Back to the main hall">🎯</button>
+        <button class="round sm" id="menu-btn" type="button" aria-label="Menu" data-tip="Settings">⚙️</button>
+      </div>
+      <section class="effects-panel" id="effects-panel" hidden>
+        <h2>Active effects</h2>
+        <ul class="effects" id="effects"></ul>
+      </section>
+    </div>
+
+    <nav class="dock dock-left" aria-label="Management">
+      <button class="dock-btn c-build" type="button" data-open="building"><span class="dock-icon">🏗️</span><span class="dock-label">Campus</span></button>
+      <button class="dock-btn c-staff" type="button" data-open="staff"><span class="dock-icon">👩‍🏫</span><span class="dock-label">Staff</span></button>
+      <button class="dock-btn c-faculty" type="button" data-open="faculty"><span class="dock-icon">🏛️</span><span class="dock-label">Faculties</span></button>
+      <button class="dock-btn c-research" type="button" data-open="research"><span class="dock-icon">🔬</span><span class="dock-label">Research</span></button>
+    </nav>
+
+    <div class="approve">
+      <button class="approve-btn" id="click-btn" type="button" aria-label="Approve another administrative document">
+        <span class="doc" aria-hidden="true">
+          <span class="doc-line w90"></span><span class="doc-line w70"></span><span class="doc-line w80"></span><span class="doc-line w60"></span>
+          <span class="stamp" id="stamp">OK</span>
+        </span>
+        <span class="approve-text">
+          <b>Approve Another Administrative Document</b>
+          <small><span id="click-value">+€1</span> · <span id="docs-count">0</span> approved</small>
+        </span>
+      </button>
+    </div>
+
+    <nav class="dock dock-right" aria-label="Information">
+      <button class="dock-btn c-events" type="button" data-open="events"><span class="dock-icon">📢</span><span class="dock-label">Events</span><i class="dot" id="events-dot" hidden></i></button>
+      <button class="dock-btn c-ach" type="button" data-open="achievements"><span class="dock-icon">🏆</span><span class="dock-label">Awards</span></button>
+    </nav>
   </div>
+
+  <!-- ============================================================ management drawer -->
+  <aside class="drawer" id="drawer" aria-label="Management panel" hidden>
+    <header class="drawer-head">
+      <nav class="tabs" id="tabs" role="tablist">
+        <button class="tab active" data-tab="building" role="tab" title="Campus">🏗️<span>Campus</span></button>
+        <button class="tab" data-tab="staff" role="tab" title="Staff">👩‍🏫<span>Staff</span></button>
+        <button class="tab" data-tab="faculty" role="tab" title="Faculties">🏛️<span>Faculties</span></button>
+        <button class="tab" data-tab="research" role="tab" title="Research">🔬<span>Research</span></button>
+        <button class="tab" data-tab="events" role="tab" title="Events">📢<span>Events</span></button>
+        <button class="tab" data-tab="achievements" role="tab" title="Achievements">🏆<span>Awards</span></button>
+      </nav>
+      <button class="close-btn" id="drawer-close" type="button" aria-label="Close panel">✕</button>
+    </header>
+    <div class="tab-toolbar" id="tab-toolbar">
+      <p class="tab-intro" id="tab-intro"></p>
+      <div class="buy-mode" id="buy-mode" role="group" aria-label="Buy quantity">
+        <button type="button" class="active" data-mode="1">x1</button>
+        <button type="button" data-mode="max">Max</button>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-content"></div>
+  </aside>
+
+  <!-- Building inspector: shown when a building in the world is clicked. -->
+  <aside class="inspector" id="inspector" hidden aria-live="polite"></aside>
 
   <!-- ============================================================ overlays -->
   <aside class="event-card" id="event-card" hidden aria-live="polite"></aside>
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="tooltip" id="tooltip" hidden></div>
+  <div class="floaters" id="floaters" aria-hidden="true"></div>
 
   <dialog class="menu-dialog" id="menu-dialog">
     <form method="dialog">
       <h2>University settings</h2>
       <p class="muted">Your progress is saved on the server automatically.</p>
+      <p class="muted">Drag the map to look around, scroll or pinch to zoom, click a building to manage it.</p>
       <label for="new-name">Found a brand new university</label>
       <input id="new-name" maxlength="60" minlength="3" placeholder="University of Donja Gorica (Fan Edition)">
       <div class="dialog-actions">

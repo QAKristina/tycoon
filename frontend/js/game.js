@@ -5,6 +5,7 @@
 
 import { Api, ApiError } from "./api.js";
 import * as ui from "./ui.js";
+import { World } from "./world.js";
 
 const POLL_MS = 2500;
 const CLICK_FLUSH_MS = 300;
@@ -34,7 +35,12 @@ const game = {
   hiddenEventId: null,
   freshTab: true,
   lastError: 0,
+  drawerOpen: false,
+  inspected: null,
+  inspectorSignature: null,
 };
+
+let world = null;
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -53,7 +59,10 @@ function applyState(state, { force = false } = {}) {
   ui.renderHeader(state);
   ui.renderRank(state);
   ui.renderEffects(state);
-  renderTab();
+  world.setState(state);
+  $("#events-dot").hidden = !state.pending_event;
+  if (game.drawerOpen) renderTab();
+  renderInspector();
   renderPendingEvent();
   updateDisplay();
 }
@@ -80,7 +89,9 @@ function updateDisplay() {
   if (!game.state) return;
   const v = view();
   ui.renderResources(v, game.state);
-  ui.refreshAffordability($("#tab-content"), v, game.buyMode);
+  world.setWallet(v);
+  if (game.drawerOpen) ui.refreshAffordability($("#tab-content"), v, game.buyMode);
+  if (game.inspected) ui.refreshAffordability($("#inspector"), v, inspectorMode());
   ui.updateEventTimer($("#event-card"), game.state.pending_event, serverNow(), v.budget);
 }
 
@@ -92,7 +103,6 @@ function renderTab() {
   const shopTab = ["building", "faculty", "staff", "research"].includes(game.tab);
   $("#buy-mode").hidden = !shopTab || game.tab === "research";
   $("#tab-intro").textContent = TAB_INTROS[game.tab];
-  $("#events-dot").hidden = !s.pending_event;
 
   if (shopTab) {
     // Re-render only when something visible changed; replacing buttons under the
@@ -137,16 +147,64 @@ function renderPendingEvent() {
   ui.updateEventTimer(card, event, serverNow(), view().budget);
 }
 
+function openDrawer(tab) {
+  closeInspector();
+  game.drawerOpen = true;
+  $("#drawer").hidden = false;
+  switchTab(tab);
+}
+
+function closeDrawer() {
+  game.drawerOpen = false;
+  $("#drawer").hidden = true;
+  document.querySelectorAll(".dock-btn").forEach((b) => b.classList.remove("active"));
+}
+
 function switchTab(tab) {
   game.tab = tab;
   game.freshTab = true;
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === tab));
+  document.querySelectorAll(".dock-btn").forEach((b) => b.classList.toggle("active", b.dataset.open === tab));
   if (tab === "achievements") loadLeaderboard();
   if (tab === "events" && game.state.pending_event) {
     game.hiddenEventId = null;
     renderPendingEvent();
   }
   renderTab();
+}
+
+// ------------------------------------------------------------------ building inspector
+
+const itemInfo = (id) => game.catalog.items.find((i) => i.id === id);
+const inspectorMode = () => (itemInfo(game.inspected)?.category === "research" ? "1" : game.buyMode);
+
+function inspect(id) {
+  if (!id || !itemInfo(id)) {
+    closeInspector();
+    return;
+  }
+  closeDrawer();
+  game.inspected = id;
+  game.inspectorSignature = null;
+  world.select(id);
+  $("#inspector").hidden = false;
+  renderInspector();
+}
+
+function closeInspector() {
+  game.inspected = null;
+  world?.select(null);
+  $("#inspector").hidden = true;
+}
+
+function renderInspector() {
+  if (!game.inspected) return;
+  const st = game.state.items.find((i) => i.id === game.inspected);
+  const signature = JSON.stringify([st, game.buyMode]);
+  if (signature === game.inspectorSignature) return; // keep buttons stable under the cursor
+  game.inspectorSignature = signature;
+  ui.renderInspector($("#inspector"), itemInfo(game.inspected), st, game.state.resources, inspectorMode());
+  ui.refreshAffordability($("#inspector"), view(), inspectorMode());
 }
 
 async function loadLeaderboard() {
@@ -165,13 +223,12 @@ function showError(error) {
   ui.toast({ kind: "error", title: "Request denied", message: error.message, icon: "🙅" });
 }
 
-function onDocumentClick(event) {
+function approveDocument(clientX, clientY) {
   if (!game.state) return;
   game.pendingClicks += 1;
   ui.slamStamp();
-  const x = event.clientX || $("#click-btn").getBoundingClientRect().left + 90;
-  const y = event.clientY || $("#click-btn").getBoundingClientRect().top + 60;
-  ui.floater(`+${ui.money(game.state.click_value)}`, x, y);
+  ui.bump("#click-btn");
+  world.stampClick(`+${ui.money(game.state.click_value)}`, clientX, clientY);
   updateDisplay();
 }
 
@@ -205,8 +262,10 @@ async function buy(button) {
   button.disabled = true;
   try {
     await flushClicks(); // make sure the server knows about the money we just clicked
-    const quantity = game.buyMode === "max" && game.tab !== "research" ? "max" : 1;
+    const research = itemInfo(itemId)?.category === "research";
+    const quantity = game.buyMode === "max" && !research ? "max" : 1;
     const res = await api.purchase(itemId, quantity);
+    game.inspectorSignature = null;
     applyState(res.state, { force: true });
     ui.bump(".res-budget");
   } catch (error) {
@@ -263,7 +322,36 @@ async function newGame() {
 // ------------------------------------------------------------------ boot
 
 function bindEvents() {
-  $("#click-btn").addEventListener("click", onDocumentClick);
+  $("#click-btn").addEventListener("click", () => approveDocument());
+  document.querySelectorAll("[data-open]").forEach((btn) => btn.addEventListener("click", () => {
+    if (game.drawerOpen && game.tab === btn.dataset.open) closeDrawer();
+    else openDrawer(btn.dataset.open);
+  }));
+  $("#drawer-close").addEventListener("click", closeDrawer);
+  $("#career-btn").addEventListener("click", () => openDrawer("achievements"));
+  $("#zoom-in").addEventListener("click", () => world.zoomBy(1.25));
+  $("#zoom-out").addEventListener("click", () => world.zoomBy(0.8));
+  $("#home-btn").addEventListener("click", () => world.home());
+  $("#inspector").addEventListener("click", (e) => {
+    if (e.target.closest("[data-close]")) return closeInspector();
+    const goto = e.target.closest("[data-goto]");
+    if (goto) {
+      const id = game.inspected;
+      openDrawer(goto.dataset.goto);
+      const card = $(`#tab-content [data-id="${id}"]`);
+      card?.scrollIntoView({ block: "center" });
+      card?.classList.add("flash");
+      return undefined;
+    }
+    const btn = e.target.closest("[data-buy]");
+    if (btn && !btn.disabled) buy(btn);
+    return undefined;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || $("#menu-dialog").open) return;
+    if (game.inspected) closeInspector();
+    else if (game.drawerOpen) closeDrawer();
+  });
   $("#tabs").addEventListener("click", (e) => {
     const tab = e.target.closest(".tab");
     if (tab) switchTab(tab.dataset.tab);
@@ -311,6 +399,16 @@ async function boot() {
   try {
     game.catalog = await api.catalog();
     const state = await loadOrCreatePlayer();
+    world = new World($("#world"), {
+      onMainClick: (x, y) => approveDocument(x, y),
+      onPlotClick: (id) => inspect(id),
+      onAlertClick: () => {
+        game.hiddenEventId = null;
+        $("#event-card").dataset.id = "";
+        renderPendingEvent();
+      },
+    });
+    world.setCatalog(game.catalog.items);
     bindEvents();
     applyState(state, { force: true });
     setInterval(flushClicks, CLICK_FLUSH_MS);

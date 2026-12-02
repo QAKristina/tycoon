@@ -77,7 +77,12 @@ Environment variables (or a `.env` file), all prefixed with `TYCOON_`:
 | ⭐ **Reputation** | Lecturers, professors, libraries, Arts… | Attracts new students, needed for promotions |
 | 🎒 **Students** | Attracted by reputation, limited by **seats** | Pay tuition and produce knowledge |
 
-* **Click** *"Approve Another Administrative Document"* to earn money (batched, rate-limited).
+* The game is played on an **isometric campus map** (drawn on a `<canvas>` by
+  `frontend/js/world.js`): drag to look around, scroll/pinch to zoom, click a building or an
+  empty lot to build or upgrade it. Buildings grow taller at milestones, students and staff
+  walk the paths, and a red balloon over the main hall means a crisis is waiting.
+* **Click** the main hall or *"Approve Another Administrative Document"* to earn money
+  (batched, rate-limited).
 * **Campus** – buildings. Output **doubles** at 10, 25, 50, 100… copies.
 * **Staff** – people producing knowledge and money (and vulnerable to staff disasters).
 * **Faculties** – FIST, Economics, Applied Sciences, Arts, International Relations; 5 levels
