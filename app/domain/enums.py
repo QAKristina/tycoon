@@ -1,0 +1,48 @@
+"""Enumerations shared by every layer of the game."""
+
+from enum import StrEnum
+
+
+class Category(StrEnum):
+    """Kinds of things the player can buy."""
+
+    BUILDING = "building"
+    STAFF = "staff"
+    FACULTY = "faculty"
+    RESEARCH = "research"
+
+
+class RankId(StrEnum):
+    """Career ladder of the player, from lowest to highest."""
+
+    STUDENT_REPRESENTATIVE = "student_representative"
+    DEPARTMENT_COORDINATOR = "department_coordinator"
+    DEAN = "dean"
+    VICE_RECTOR = "vice_rector"
+    RECTOR = "rector"
+    UNIVERSITY_EMPEROR = "university_emperor"
+
+    @property
+    def order(self) -> int:
+        return list(RankId).index(self)
+
+
+class EventStatus(StrEnum):
+    """Lifecycle of a random university event."""
+
+    INSTANT = "instant"  # happened, consequences applied, nothing to decide
+    PENDING = "pending"  # waiting for the player to pick a response
+    RESOLVED = "resolved"  # the player picked a response
+    EXPIRED = "expired"  # the player ignored it, the default response was applied
+
+
+class Topic(StrEnum):
+    """Topics published on the in-game event bus (Observer pattern)."""
+
+    CLICKED = "clicked"
+    RESOURCES_CHANGED = "resources_changed"
+    ITEM_PURCHASED = "item_purchased"
+    RANK_CHANGED = "rank_changed"
+    EVENT_STARTED = "event_started"
+    EVENT_RESOLVED = "event_resolved"
+    ACHIEVEMENT_UNLOCKED = "achievement_unlocked"

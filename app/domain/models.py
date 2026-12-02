@@ -1,0 +1,146 @@
+"""The mutable game state of one university (one player).
+
+These are plain dataclasses with no knowledge of the database or of HTTP. The
+infrastructure layer converts them to/from database rows (see the repository
+Adapter), and the game layer mutates them through commands.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+
+from app.domain.enums import EventStatus, RankId
+from app.domain.errors import InsufficientResources
+from app.domain.values import Cost
+
+
+@dataclass(slots=True)
+class Wallet:
+    """Current amounts of every resource. Encapsulates the "never negative" rule."""
+
+    budget: float = 0.0
+    knowledge: float = 0.0
+    reputation: float = 0.0
+    students: float = 0.0
+
+    def can_afford(self, cost: Cost) -> bool:
+        # A tiny epsilon forgives floating point dust (e.g. 14.999999 vs 15).
+        eps = 1e-6
+        return self.budget + eps >= cost.budget and self.knowledge + eps >= cost.knowledge
+
+    def pay(self, cost: Cost) -> None:
+        if not self.can_afford(cost):
+            raise InsufficientResources(
+                f"Not enough resources: need €{cost.budget:,.0f} and {cost.knowledge:,.0f} KP."
+            )
+        self.budget = max(0.0, self.budget - cost.budget)
+        self.knowledge = max(0.0, self.knowledge - cost.knowledge)
+
+
+@dataclass(frozen=True, slots=True)
+class Modifier:
+    """A temporary multiplier, usually caused by a random event.
+
+    ``target`` is a resource ("knowledge"), ``"all"``, ``"click"``, ``"attraction"``
+    or a tag such as ``"tag:lab"``.
+    """
+
+    source: str
+    label: str
+    target: str
+    factor: float
+    expires_at: float
+
+    def is_active(self, now: float) -> bool:
+        return now < self.expires_at
+
+
+@dataclass(frozen=True, slots=True)
+class ChoiceOption:
+    """A response the player may pick for a pending event, with its price fixed at spawn time."""
+
+    id: str
+    label: str
+    description: str
+    cost: Cost = field(default_factory=Cost)
+
+
+@dataclass(slots=True)
+class EventRecord:
+    """One random event that happened (or is happening) at the university."""
+
+    id: str
+    key: str
+    title: str
+    description: str
+    icon: str
+    status: EventStatus
+    created_at: float
+    expires_at: float | None = None
+    choices: list[ChoiceOption] = field(default_factory=list)
+    chosen: str | None = None
+    outcome: str | None = None
+
+    @property
+    def is_pending(self) -> bool:
+        return self.status is EventStatus.PENDING
+
+
+@dataclass(slots=True)
+class Stats:
+    """Lifetime counters used by achievements and the leaderboard."""
+
+    total_clicks: int = 0
+    lifetime_budget: float = 0.0
+    lifetime_knowledge: float = 0.0
+    peak_students: float = 0.0
+    events_resolved: int = 0
+    event_counts: dict[str, int] = field(default_factory=dict)
+    choice_counts: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class GameState:
+    """Everything that must be persisted for one university."""
+
+    player_id: str
+    university_name: str
+    wallet: Wallet
+    created_at: float
+    last_tick_at: float
+    next_event_at: float
+    rank: RankId = RankId.STUDENT_REPRESENTATIVE
+    items: dict[str, int] = field(default_factory=dict)
+    achievements: dict[str, float] = field(default_factory=dict)
+    modifiers: list[Modifier] = field(default_factory=list)
+    events: list[EventRecord] = field(default_factory=list)
+    stats: Stats = field(default_factory=Stats)
+    click_tokens: float = 0.0
+    version: int = 0
+
+    def level(self, item_id: str) -> int:
+        return self.items.get(item_id, 0)
+
+    @property
+    def pending_event(self) -> EventRecord | None:
+        return next((e for e in self.events if e.is_pending), None)
+
+    def find_event(self, event_id: str) -> EventRecord | None:
+        return next((e for e in self.events if e.id == event_id), None)
+
+    def iter_history(self) -> Iterator[EventRecord]:
+        """Iterate events from newest to oldest (Iterator pattern via a generator)."""
+        yield from sorted(self.events, key=lambda e: e.created_at, reverse=True)
+
+    def active_modifiers(self, now: float) -> list[Modifier]:
+        return [m for m in self.modifiers if m.is_active(now)]
+
+
+@dataclass(frozen=True, slots=True)
+class LeaderboardEntry:
+    university_name: str
+    rank: RankId
+    students: float
+    reputation: float
+    lifetime_budget: float

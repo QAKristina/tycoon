@@ -1,0 +1,14 @@
+services:
+  tycoon:
+    build: .
+    image: university-tycoon:latest
+    ports:
+      - "8000:8000"
+    environment:
+      TYCOON_OFFLINE_CAP_HOURS: "8"
+    volumes:
+      - tycoon-data:/data  # SQLite database survives container restarts
+    restart: unless-stopped
+
+volumes:
+  tycoon-data:
