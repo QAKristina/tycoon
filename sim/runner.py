@@ -89,7 +89,10 @@ class RunResult:
     decision_ms_mean: float
     fallbacks: int
     final: dict[str, float]
-    curve: list[list[float]]  # [minute, €/s, KP/s, reputation, students]
+    curve: list[list[float]]
+    first_purchase_s: float | None = None
+    first_faculty_s: float | None = None
+    spend: dict[str, float] = field(default_factory=dict)  # € + KP spent per item  # [minute, €/s, KP/s, reputation, students]
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -118,6 +121,9 @@ def run_game(spec: RunSpec) -> RunResult:  # noqa: PLR0912, PLR0915 - one readab
     stalled = longest = 0.0
     now = 0.0
     end = spec.hours * 3600
+    first_purchase: float | None = None
+    first_faculty: float | None = None
+    spend: dict[str, float] = {}
 
     while now < end:
         now += spec.decide_every
@@ -140,9 +146,18 @@ def run_game(spec: RunSpec) -> RunResult:  # noqa: PLR0912, PLR0915 - one readab
             decisions += 1
             if choice == WAIT:
                 break
+            before = state.wallet.budget + state.wallet.knowledge
             with contextlib.suppress(GameError):
                 engine.apply(state, choice, now)
-                purchases += choice.split(":")[0] in PURCHASE_KINDS
+                verb, _, rest = choice.partition(":")
+                if verb in PURCHASE_KINDS:
+                    purchases += 1
+                    item_id = rest.split(":")[0]
+                    spent = max(0.0, before - state.wallet.budget - state.wallet.knowledge)
+                    spend[item_id] = spend.get(item_id, 0.0) + spent
+                    first_purchase = now if first_purchase is None else first_purchase
+                    if first_faculty is None and engine.catalog.get(item_id).category.value == "faculty":
+                        first_faculty = now
 
         # Stall tracking: long stretches with nothing to buy are "dead zones".
         if affordable:
@@ -197,4 +212,7 @@ def run_game(spec: RunSpec) -> RunResult:  # noqa: PLR0912, PLR0915 - one readab
             "rank_index": float(rank_state(state.rank).index),
         },
         curve=curve,
+        first_purchase_s=first_purchase,
+        first_faculty_s=first_faculty,
+        spend={k: round(v) for k, v in spend.items()},
     )
