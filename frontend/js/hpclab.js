@@ -148,7 +148,7 @@ export class HpcLab {
         ${rc.seeds_per_strategy} seeds, line = median, whiskers = 10–90%.</p>
         <div class="seg small" data-ranks>${rankBtns}</div>
         ${boxPlot(rc.strategies, this.rank)}
-        <p class="lab-take">${this.#takeaway(rc.strategies)}</p>
+        <p class="lab-take">${this.#takeaway(rc.strategies)}</p>${this.#llmLine(d.llm_rector)}
         ${envLine(rc.environment, ` · ${rc.wall_seconds} s wall time`)}</section>`;
     }
     html += this.#miniCard();
@@ -182,6 +182,14 @@ export class HpcLab {
     const [name, s] = rows[0];
     const label = RANKS.find(([id]) => id === this.rank)[1];
     return `Fastest to ${label}: <b>${esc(NAMES[name] ?? name)}</b> (median ${Math.round(s.ranks[this.rank].minutes.median)} min).`;
+  }
+
+  #llmLine(llm) {
+    const s = llm?.strategies?.["llm-rector"];
+    if (!s) return "";
+    const decisions = s.runs * 60;
+    return `<p class="lab-take">🧠 LLM Rector (${esc(llm.model)}): median <b>${(s.decision_ms.median / 1000).toFixed(1)} s</b>
+      per decision, ${s.fallbacks} of ~${decisions} decisions fell back to the planner. Small sample: ${s.runs} games.</p>`;
   }
 
   #miniCard() {

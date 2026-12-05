@@ -23,7 +23,7 @@ from sim.stats import environment, summarize
 log = logging.getLogger("tycoon.hpc")
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent.parent / "hpc" / "results"
-RESULT_FILES = ("rector_comparison", "balance_sweep", "scaling")
+RESULT_FILES = ("rector_comparison", "balance_sweep", "scaling", "llm_rector")
 MINI_BOTS = ("random", "greedy-cheapest", "coffee-first", "research-rush")
 
 

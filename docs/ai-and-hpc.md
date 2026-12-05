@@ -132,9 +132,17 @@ Speed-up stops at about 4× because the laptop has 6 physical cores (12 threads)
 processes costs about 1 s on Windows, and each game is short. A cluster run with more and longer
 games is the next step. That result is not available yet and is not claimed here.
 
+**LLM Rector** (`hpc/results/llm_rector.json`) used `llama3.2:3b` through Ollama on the
+laptop's RTX 2060, over 3 seeds of 1 game-hour each:
+
+* The median time per decision was **1.1 s**, against 0.02 s for the planner alone.
+* **4 of 180** decisions (2%) fell back to the planner.
+* All 3 games reached Dean, in a median of 23 min (the planner: 14 min).
+
+The model only decides once per game-minute, so this is a feasibility and latency test, not a
+fair race. A bigger sample, and bigger models, are what a GPU cluster would be for.
+
 ### Not done (yet)
 
-* **LLM Rector evaluation.** Ollama was not installed on the development laptop. The code path
-  and its tests (with a mocked model) exist. To run it:
-  `python -m sim run --strategies llm-rector --seeds 0-19`.
 * **A real cluster run.** See `hpc/slurm/`.
+* **A larger LLM sample** (`python -m sim run --strategies llm-rector --seeds 0-19 --executor serial`).
