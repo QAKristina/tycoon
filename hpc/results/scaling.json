@@ -1,0 +1,101 @@
+{
+ "experiment": "scaling",
+ "question": "How much faster do we get with more workers?",
+ "environment": {
+  "measured_on": "local-machine",
+  "slurm_job_id": null,
+  "nodes": 1,
+  "executor": "local-process-pool",
+  "workers": 12,
+  "cpu_count": 12,
+  "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+  "platform": "Windows-11",
+  "python": "3.13.17",
+  "git_commit": "94c0ae8",
+  "created": "2026-12-05T11:06:01+0100"
+ },
+ "workload": "greedy-cheapest bot, 4 game-hours per run (~0.5 s each)",
+ "note": "Wall time includes starting the worker processes (about 1 s on Windows), which limits speed-up for such short jobs; bigger batches scale better.",
+ "strong_scaling": [
+  {
+   "workers": 1,
+   "runs": 48,
+   "wall_seconds": 20.31,
+   "game_hours_per_second": 7.5,
+   "speedup": 1.0,
+   "efficiency": 1.0
+  },
+  {
+   "workers": 2,
+   "runs": 48,
+   "wall_seconds": 11.26,
+   "game_hours_per_second": 13.5,
+   "speedup": 1.8,
+   "efficiency": 0.9
+  },
+  {
+   "workers": 4,
+   "runs": 48,
+   "wall_seconds": 6.46,
+   "game_hours_per_second": 23.6,
+   "speedup": 3.14,
+   "efficiency": 0.79
+  },
+  {
+   "workers": 8,
+   "runs": 48,
+   "wall_seconds": 5.41,
+   "game_hours_per_second": 28.2,
+   "speedup": 3.75,
+   "efficiency": 0.47
+  },
+  {
+   "workers": 12,
+   "runs": 48,
+   "wall_seconds": 5.7,
+   "game_hours_per_second": 26.7,
+   "speedup": 3.56,
+   "efficiency": 0.3
+  }
+ ],
+ "weak_scaling": {
+  "runs_per_worker": 4,
+  "rows": [
+   {
+    "workers": 1,
+    "runs": 4,
+    "wall_seconds": 1.72,
+    "game_hours_per_second": 7.4,
+    "efficiency": 1.0
+   },
+   {
+    "workers": 2,
+    "runs": 8,
+    "wall_seconds": 2.61,
+    "game_hours_per_second": 9.7,
+    "efficiency": 0.66
+   },
+   {
+    "workers": 4,
+    "runs": 16,
+    "wall_seconds": 2.79,
+    "game_hours_per_second": 18.0,
+    "efficiency": 0.62
+   },
+   {
+    "workers": 8,
+    "runs": 32,
+    "wall_seconds": 4.17,
+    "game_hours_per_second": 24.3,
+    "efficiency": 0.41
+   },
+   {
+    "workers": 12,
+    "runs": 48,
+    "wall_seconds": 5.64,
+    "game_hours_per_second": 27.0,
+    "efficiency": 0.3
+   }
+  ]
+ }
+}
