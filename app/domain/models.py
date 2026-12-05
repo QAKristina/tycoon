@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from app.domain.enums import EventStatus, RankId
+from app.domain.enums import AiMode, DecisionStatus, EventStatus, RankId
 from app.domain.errors import InsufficientResources
 from app.domain.values import Cost
 
@@ -144,3 +144,54 @@ class LeaderboardEntry:
     students: float
     reputation: float
     lifetime_budget: float
+
+
+@dataclass(slots=True)
+class PlayerSettings:
+    """Per-university settings that are not part of the game rules.
+
+    ``time_offset`` implements the demo speed-up: game time = real time + offset.
+    Only demo universities may run faster than real time.
+    """
+
+    player_id: str
+    ai_mode: AiMode = AiMode.OFF
+    speed: float = 1.0
+    time_offset: float = 0.0
+    last_real: float = 0.0
+    is_demo: bool = False
+
+    def game_time(self, real_now: float) -> float:
+        return real_now + self.time_offset
+
+    def fold_speed(self, real_now: float, max_gap: float = 60.0) -> None:
+        """Account for real time that passed at ``speed`` since ``last_real``."""
+        if self.last_real and self.speed != 1.0:
+            gap = min(max(0.0, real_now - self.last_real), max_gap)
+            self.time_offset += (self.speed - 1.0) * gap
+        self.last_real = real_now
+
+
+@dataclass(slots=True)
+class DecisionRecord:
+    """One decision of the AI Rector: the Rector's Diary and the audit log."""
+
+    id: str
+    player_id: str
+    game_time: float
+    created_at: float
+    mode: AiMode
+    provider: str  # "planner", "ollama", ...
+    model: str
+    prompt_version: str
+    observation_hash: str
+    action_id: str
+    action_label: str
+    target: str | None
+    reasoning: str
+    expected_effect: str
+    latency_ms: float
+    status: DecisionStatus
+    day: int = 1
+    fallback_reason: str | None = None
+    result: str | None = None

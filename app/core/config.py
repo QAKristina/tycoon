@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,6 +23,19 @@ class Settings(BaseSettings):
     event_max_interval: float = Field(default=110.0, gt=0)
     max_clicks_per_second: float = Field(default=20.0, gt=0, le=100)
     random_seed: int | None = None
+
+    # AI Rector. "planner" works offline with zero cost; "ollama" uses a local model
+    # and falls back to the planner automatically when Ollama is down or slow.
+    ai_provider: Literal["planner", "ollama"] = "planner"
+    ollama_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "llama3.2:3b"
+    ai_timeout: float = Field(default=10.0, gt=0, le=60)
+    ai_interval: float = Field(default=25.0, ge=5, le=600)  # game-seconds between decisions
+    ai_rollouts: int = Field(default=4, ge=1, le=50)
+    ai_background: bool = True  # tests switch the background thread off
+
+    # Forum demo mode (?demo=1): prepared save, speed-up, trigger buttons.
+    demo_enabled: bool = True
 
     @model_validator(mode="after")
     def _check_intervals(self) -> Settings:

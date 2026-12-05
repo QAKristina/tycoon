@@ -7,6 +7,7 @@ Run locally with::
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,12 +16,14 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import game, meta
+from app.ai.runner import RectorRunner
+from app.api.routes import ai, game, meta
 from app.core.config import Settings, get_settings
-from app.core.dependencies import build_service
+from app.core.dependencies import build_container
 from app.domain.errors import GameError
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+log = logging.getLogger("tycoon")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -28,11 +31,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        service, db_engine = build_service(settings)
-        app.state.game_service = service
-        app.state.game_engine = service.engine
+        container = build_container(settings)
+        app.state.container = container
+        runner = RectorRunner(container.rector) if settings.ai_background else None
+        if runner:
+            runner.start()
+        brain = container.rector.rector.brain
+        log.info("AI Rector brain: %s (%s)", brain.name, brain.model)
         yield
-        db_engine.dispose()
+        if runner:
+            runner.stop()
+        container.db_engine.dispose()
 
     app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 
@@ -56,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(meta.router)
     app.include_router(game.router)
+    app.include_router(ai.router)
     if FRONTEND_DIR.is_dir():
         app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
     return app

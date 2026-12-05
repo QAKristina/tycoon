@@ -9,6 +9,10 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from app.domain.errors import ConcurrencyConflict
 from app.infrastructure.repositories.memory_repository import InMemoryGameRepository
+from app.infrastructure.repositories.session_repository import (
+    InMemorySessionRepository,
+    SqlAlchemySessionRepository,
+)
 from app.infrastructure.repositories.sqlalchemy_repository import SqlAlchemyGameRepository
 
 
@@ -25,6 +29,7 @@ class SqlAlchemyUnitOfWork:
     """
 
     games: SqlAlchemyGameRepository
+    sessions: SqlAlchemySessionRepository
 
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
@@ -33,6 +38,7 @@ class SqlAlchemyUnitOfWork:
     def __enter__(self) -> SqlAlchemyUnitOfWork:
         self._session = self._session_factory()
         self.games = SqlAlchemyGameRepository(self._session)
+        self.sessions = SqlAlchemySessionRepository(self._session)
         return self
 
     def __exit__(self, *exc_info: object) -> None:
@@ -58,8 +64,13 @@ class SqlAlchemyUnitOfWork:
 class InMemoryUnitOfWork:
     """Test double that shares one in-memory repository across transactions."""
 
-    def __init__(self, repository: InMemoryGameRepository | None = None) -> None:
+    def __init__(
+        self,
+        repository: InMemoryGameRepository | None = None,
+        sessions: InMemorySessionRepository | None = None,
+    ) -> None:
         self.games = repository or InMemoryGameRepository()
+        self.sessions = sessions or InMemorySessionRepository()
         self.committed = 0
 
     def __enter__(self) -> InMemoryUnitOfWork:

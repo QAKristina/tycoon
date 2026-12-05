@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.domain.enums import Topic
-from app.domain.errors import EventNotFound, GameError
+from app.domain.errors import EventNotFound, GameError, InsufficientResources
 from app.domain.interfaces import RandomSource
 from app.domain.models import GameState
 from app.domain.values import Cost
@@ -120,6 +120,9 @@ class GameEngine:
     ) -> ActionOutcome:
         return self._run(state, now, ResolveEventCommand(self.events, event_id, choice_id))
 
+    def use_random(self, rng: RandomSource) -> None:
+        self.events.use_random(rng)
+
     # ------------------------------------------------------------------ agent API
     # Used by the AI Rector and the HPC bots. Everything goes through the same
     # commands and validation chain as a human click in the browser.
@@ -155,11 +158,13 @@ class GameEngine:
                 )
         for item in self.catalog:
             reason: str | None = None
+            blocked_by_cost = False
             request = PurchaseRequest(state, item, 1)
             try:
                 self._purchase_chain.validate(request)
             except GameError as exc:
                 reason = exc.message
+                blocked_by_cost = isinstance(exc, InsufficientResources)
             if reason is not None and not include_invalid:
                 continue
             verb = VERBS[item.category]
@@ -172,6 +177,7 @@ class GameEngine:
                     cost=request.cost,
                     valid=reason is None,
                     reason=reason,
+                    blocked_by_cost=blocked_by_cost,
                 )
             )
         actions.append(

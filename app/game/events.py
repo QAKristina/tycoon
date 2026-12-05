@@ -150,6 +150,10 @@ class EventEngine:
         self._rng = rng
         self._bus = bus
 
+    def use_random(self, rng: RandomSource) -> None:
+        """Swap the random source (planner rollouts replay the same futures per action)."""
+        self._rng = rng
+
     # ------------------------------------------------------------------ scheduling
 
     def schedule_next(self, ctx: GameContext) -> None:

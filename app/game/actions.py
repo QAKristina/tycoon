@@ -41,6 +41,7 @@ class LegalAction:
     cost: Cost
     valid: bool
     reason: str | None = None
+    blocked_by_cost: bool = False  # unlocked, only too expensive right now
 
 
 def action_id_for(category: Category, item_id: str) -> str:

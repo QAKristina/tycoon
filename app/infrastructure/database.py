@@ -110,6 +110,48 @@ class ProcessedRequestRow(Base):
     created_at: Mapped[float] = mapped_column(Float, index=True)
 
 
+class PlayerSettingsRow(Base):
+    """AI mode and demo clock per university. A separate table, so older databases
+    get it from ``create_all`` without a migration and old saves keep working."""
+
+    __tablename__ = "player_settings"
+
+    player_id: Mapped[str] = mapped_column(
+        ForeignKey("players.id", ondelete="CASCADE"), primary_key=True
+    )
+    ai_mode: Mapped[str] = mapped_column(String(16), default="off", index=True)
+    speed: Mapped[float] = mapped_column(Float, default=1.0)
+    time_offset: Mapped[float] = mapped_column(Float, default=0.0)
+    last_real: Mapped[float] = mapped_column(Float, default=0.0)
+    is_demo: Mapped[bool] = mapped_column(default=False)
+
+
+class DecisionRow(Base):
+    """The AI Rector's decisions (Rector's Diary + audit log for the HPC comparison)."""
+
+    __tablename__ = "ai_decisions"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), index=True)
+    game_time: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[float] = mapped_column(Float, index=True)
+    mode: Mapped[str] = mapped_column(String(16))
+    provider: Mapped[str] = mapped_column(String(32))
+    model: Mapped[str] = mapped_column(String(80))
+    prompt_version: Mapped[str] = mapped_column(String(16))
+    observation_hash: Mapped[str] = mapped_column(String(64))
+    action_id: Mapped[str] = mapped_column(String(80))
+    action_label: Mapped[str] = mapped_column(String(160))
+    target: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reasoning: Mapped[str] = mapped_column(Text)
+    expected_effect: Mapped[str] = mapped_column(Text)
+    latency_ms: Mapped[float] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(String(16))
+    day: Mapped[int] = mapped_column(Integer, default=1)
+    fallback_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 def _ensure_sqlite_directory(url: str) -> None:
     prefix = "sqlite:///"
     if url.startswith(prefix) and ":memory:" not in url:

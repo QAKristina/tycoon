@@ -49,3 +49,19 @@ class Topic(StrEnum):
     EVENT_STARTED = "event_started"
     EVENT_RESOLVED = "event_resolved"
     ACHIEVEMENT_UNLOCKED = "achievement_unlocked"
+
+
+class AiMode(StrEnum):
+    """Who runs the university: the human, the AI as an advisor, or the AI on autopilot."""
+
+    OFF = "off"
+    ADVISOR = "advisor"  # the AI suggests, the human clicks "accept"
+    AUTOPILOT = "autopilot"  # the AI acts by itself
+
+
+class DecisionStatus(StrEnum):
+    SUGGESTED = "suggested"  # advisor mode, waiting for the human
+    APPLIED = "applied"  # executed by the engine
+    ACCEPTED = "accepted"  # suggested, then accepted by the human and executed
+    DISMISSED = "dismissed"  # suggested, the human said no (or it went stale)
+    FAILED = "failed"  # the engine refused the action (e.g. prices changed)

@@ -12,7 +12,9 @@ from app.main import create_app
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(database_url=f"sqlite:///{tmp_path / 'test.db'}", random_seed=42)
+    return Settings(
+        database_url=f"sqlite:///{tmp_path / 'test.db'}", random_seed=42, ai_background=False
+    )
 
 
 @pytest.fixture
@@ -138,3 +140,27 @@ def test_security_headers_and_frontend(client: TestClient) -> None:
     assert "Approve Another Administrative Document" in response.text
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert "default-src 'self'" in response.headers["Content-Security-Policy"]
+
+
+def test_ai_rector_endpoints(client: TestClient, player: dict[str, str]) -> None:
+    status = client.get("/api/ai", headers=player).json()
+    assert status["mode"] == "off"
+    assert status["provider"] == "planner" and status["online"] is True
+    assert status["diary"] == []
+
+    status = client.put("/api/ai/mode", json={"mode": "autopilot"}, headers=player).json()
+    assert status["mode"] == "autopilot"
+    # The background runner is off in tests: run one turn by hand.
+    rector = client.app.state.container.rector  # type: ignore[attr-defined]
+    record = rector.run_turn(player["X-Player-Id"])
+    assert record is not None
+    diary = client.get("/api/ai", headers=player).json()["diary"]
+    assert diary[0]["id"] == record.id
+    assert diary[0]["reasoning"].startswith("Day ")
+    assert diary[0]["status"] in ("applied", "failed")
+
+    assert client.post("/api/ai/decide", headers=player).status_code == 202
+    missing = client.post("/api/ai/suggestions/" + "0" * 32 + "/accept", headers=player)
+    assert missing.status_code == 404
+    bad_mode = client.put("/api/ai/mode", json={"mode": "skynet"}, headers=player)
+    assert bad_mode.status_code == 422

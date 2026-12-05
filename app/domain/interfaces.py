@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol, TypeVar
 
-from app.domain.models import GameState, LeaderboardEntry
+from app.domain.models import DecisionRecord, GameState, LeaderboardEntry, PlayerSettings
 
 T = TypeVar("T")
 
@@ -46,11 +46,32 @@ class GameRepository(Protocol):
     def leaderboard(self, limit: int) -> list[LeaderboardEntry]: ...
 
 
+class SessionRepository(Protocol):
+    """Persistence port for non-game data: AI mode, demo clock, AI decisions."""
+
+    def get_settings(self, player_id: str) -> PlayerSettings: ...
+
+    def save_settings(self, settings: PlayerSettings) -> None: ...
+
+    def ai_players(self) -> list[str]: ...
+
+    def add_decision(self, record: DecisionRecord) -> None: ...
+
+    def get_decision(self, player_id: str, decision_id: str) -> DecisionRecord | None: ...
+
+    def update_decision(self, record: DecisionRecord) -> None: ...
+
+    def recent_decisions(self, player_id: str, limit: int) -> list[DecisionRecord]: ...
+
+
 class UnitOfWork(Protocol):
     """A transaction boundary. Used as a context manager."""
 
     @property
     def games(self) -> GameRepository: ...
+
+    @property
+    def sessions(self) -> SessionRepository: ...
 
     def __enter__(self) -> UnitOfWork: ...
 
