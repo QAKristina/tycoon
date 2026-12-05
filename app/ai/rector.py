@@ -34,8 +34,7 @@ class AIRector:
     def think(self, state: GameState, now: float) -> RectorTurn:
         started = time.perf_counter()
         actions = self.engine.legal_actions(state, now, include_invalid=True)
-        valid = [a for a in actions if a.valid]
-        ranked = self.planner.rank(state, now, valid)
+        ranked = self.planner.rank(state, now, actions)
         observation = build_observation(self.engine, state, now, ranked, self.top_n)
         guarded = self.brain.decide(observation)
         waiting_for = [a.cost.budget for a in actions if a.blocked_by_cost and a.cost.budget]

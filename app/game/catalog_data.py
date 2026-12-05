@@ -98,7 +98,7 @@ BUILDINGS: list[dict[str, Any]] = [
         "name": "International Campus",
         "icon": "🌍",
         "description": "Same university, but with a fancier coffee menu and more flags.",
-        "cost": {"budget": 1_500_000},
+        "cost": {"budget": 900_000},  # was 1.5M; lowered after the HPC balance sweep
         "production": {"reputation": 4},
         "capacity": 1_200,
         "bonuses": [("attraction", 0.10, "add")],

@@ -69,7 +69,7 @@ def test_planner_is_deterministic_and_ranks_wait_against_purchases(engine: GameE
     first = RolloutPlanner(FAST).rank(state, 1.0, actions)
     second = RolloutPlanner(FAST).rank(state, 1.0, actions)
     assert [(s.action.id, s.score) for s in first] == [(s.action.id, s.score) for s in second]
-    assert any(s.action.id == "wait" and s.score == 0 for s in first)
+    assert any(s.action.id == "wait" for s in first)  # idling is scored like any action
     assert first[0].score > 0, "with €50k in the bank something beats waiting"
 
 

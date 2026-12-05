@@ -15,6 +15,7 @@ import math
 import threading
 from dataclasses import dataclass
 
+from app.domain.errors import GameError
 from app.domain.models import GameState
 from app.game.actions import EVENT, WAIT, LegalAction
 from app.game.balance import Balance
@@ -27,14 +28,17 @@ from app.game.rng import SeededRandom
 
 @dataclass(frozen=True, slots=True)
 class PlannerConfig:
-    horizon: float = 600.0  # look 10 game-minutes ahead
+    horizon: float = 600.0  # simulate 10 game-minutes ahead ...
+    future: float = 3600.0  # ... and value the income rate after that for another hour
     step: float = 60.0  # simulation step inside a rollout
     rollouts: int = 4  # random futures per candidate
     shortlist: int = 8  # how many purchases are simulated (plus event answers and wait)
+    base_policy_buys: int = 3  # purchases per rollout step by the greedy base policy
     seed: int = 1234
     # Weighted objective
     w_rank: float = 10.0  # one whole rank = 10 points
     w_wealth: float = 1.0  # log10 of money + knowledge (+ future income)
+    kp_value: float = 0.02  # one Knowledge Point is worth this many € (tuned with sim/)
     w_reputation: float = 0.5
     w_students: float = 0.5
 
@@ -83,13 +87,12 @@ class RolloutPlanner:
     # ------------------------------------------------------------------ public
 
     def rank(self, state: GameState, now: float, actions: list[LegalAction]) -> list[ScoredAction]:
-        """Score candidate actions, best first. ``state`` must be synced to ``now``."""
+        """Score candidate actions, best first. ``state`` must be synced to ``now``.
+        Invalid actions in ``actions`` are ignored."""
         with self._lock:
             return self._rank(state, now, actions)
 
-    def _rank(
-        self, state: GameState, now: float, actions: list[LegalAction]
-    ) -> list[ScoredAction]:
+    def _rank(self, state: GameState, now: float, actions: list[LegalAction]) -> list[ScoredAction]:
         candidates = self.shortlist(actions)
         seeds = [self._seed(now, i) for i in range(self.config.rollouts)]
         baseline = [self._rollout(state, now, None, seed) for seed in seeds]
@@ -97,23 +100,24 @@ class RolloutPlanner:
 
         scored: list[ScoredAction] = []
         for action in candidates:
-            if action.id == WAIT:
-                scored.append(ScoredAction(action, 0.0, 0.0, 0.0, 0.0, 0.0))
-                continue
-            results = [self._rollout(state, now, action.id, seed) for seed in seeds]
-            mean = _mean_outcome(results)
-            scored.append(
-                ScoredAction(
-                    action=action,
-                    score=mean.score - base.score,
-                    budget_delta=mean.budget - base.budget,
-                    budget_rate_pct=_pct(mean.budget_rate, base.budget_rate),
-                    knowledge_rate_pct=_pct(mean.knowledge_rate, base.knowledge_rate),
-                    rank_progress_delta=mean.rank_progress - base.rank_progress,
-                )
-            )
+            # "wait" really means idle until the next decision: no purchases in the first step.
+            first = None if action.id == WAIT else action.id
+            idle = action.id == WAIT
+            results = [self._rollout(state, now, first, seed, idle_first=idle) for seed in seeds]
+            scored.append(self._score(action, _mean_outcome(results), base))
         scored.sort(key=lambda s: s.score, reverse=True)
         return scored
+
+    @staticmethod
+    def _score(action: LegalAction, mean: Outcome, base: Outcome) -> ScoredAction:
+        return ScoredAction(
+            action=action,
+            score=mean.score - base.score,
+            budget_delta=mean.budget - base.budget,
+            budget_rate_pct=_pct(mean.budget_rate, base.budget_rate),
+            knowledge_rate_pct=_pct(mean.knowledge_rate, base.knowledge_rate),
+            rank_progress_delta=mean.rank_progress - base.rank_progress,
+        )
 
     def shortlist(self, actions: list[LegalAction]) -> list[LegalAction]:
         """Event answers, wait, the biggest affordable investments and the two cheapest."""
@@ -135,7 +139,9 @@ class RolloutPlanner:
         rank = rank_state(state.rank)
         progress = rank.index + rank.progress_to_next(state)
         w = state.wallet
-        wealth = w.budget + w.knowledge + c.horizon * (rates.budget + rates.knowledge)
+        money = w.budget + c.future * rates.budget
+        knowledge = w.knowledge + c.future * rates.knowledge
+        wealth = money + c.kp_value * knowledge
         score = (
             c.w_rank * progress
             + c.w_wealth * math.log10(1.0 + max(0.0, wealth))
@@ -149,18 +155,51 @@ class RolloutPlanner:
     def _seed(self, now: float, i: int) -> int:
         return (self.config.seed * 1_000_003 + i * 7_919 + int(now)) & 0x7FFFFFFF
 
-    def _rollout(self, state: GameState, now: float, action_id: str | None, seed: int) -> Outcome:
+    def _rollout(
+        self,
+        state: GameState,
+        now: float,
+        action_id: str | None,
+        seed: int,
+        *,
+        idle_first: bool = False,
+    ) -> Outcome:
+        """Copy the state, take the action, then play ``horizon`` seconds with the base policy.
+
+        Without an action this is the reference future every candidate is compared with."""
         engine = self._engine
         engine.use_random(SeededRandom(seed))
         sim = copy.deepcopy(state)
         sim.last_tick_at = min(sim.last_tick_at, now)
         if action_id is not None:
-            engine.apply(sim, action_id, now)
+            try:
+                engine.apply(sim, action_id, now)
+            except GameError:
+                # In this imagined future a crisis emptied the wallet first: the action is
+                # not possible here, so it scores as badly as possible.
+                return Outcome(-1e9, 0.0, 0.0, 0.0, 0.0)
         t, end = now, now + self.config.horizon
         while t < end:
             t = min(end, t + self.config.step)
             engine.sync(sim, t)
+            if idle_first:
+                idle_first = False
+                continue
+            self._base_policy(sim, t)
         return self.value(sim, end)
+
+    def _base_policy(self, sim: GameState, now: float) -> None:
+        """What happens after the first action: a simple greedy player buys the cheapest
+        things (a "rollout algorithm" can only improve on its base policy)."""
+        for _ in range(self.config.base_policy_buys):
+            buys = [a for a in self._engine.legal_actions(sim, now) if a.kind not in (EVENT, WAIT)]
+            if not buys:
+                return
+            cheapest = min(buys, key=lambda a: a.cost.budget + a.cost.knowledge)
+            try:
+                self._engine.apply(sim, cheapest.id, now)
+            except GameError:
+                return
 
 
 def _mean_outcome(results: list[Outcome]) -> Outcome:
