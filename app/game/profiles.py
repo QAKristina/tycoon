@@ -37,13 +37,15 @@ class BalanceProfile:
 
 V2_BALANCE: dict[str, Any] = {
     "profile": "balance_v2",
-    "tuition_per_student": 0.12,  # v1: 0.08 - students pay for the staff upkeep
+    "tuition_per_student": 0.10,  # v1: 0.08 - students pay for the staff upkeep
     "happiness_enabled": True,
 }
 
-# Level price growth per level (v1: 1.15 for buildings and staff). Slightly gentler, so
-# the mid game moves on; faculty (x4.0), coffee (x1.3) and research (flat) keep theirs.
+# Level price growth per level (v1: 1.15 for buildings and staff). Gentler for the mid
+# and late game (items from €1,000 up), so the Vice-Rector -> Rector stretch moves on;
+# cheap early items, faculties (x4.0), coffee (x1.3) and research (flat) keep theirs.
 V2_GROWTH = 1.13
+V2_GROWTH_FROM_COST = 1_000
 
 # Item overrides: keys replace the v1 spec values.
 V2_ITEMS: dict[str, dict[str, Any]] = {
@@ -61,7 +63,11 @@ def _v2_specs() -> list[dict[str, Any]]:
     specs = copy.deepcopy(ALL_ITEMS)
     for spec in specs:
         spec.update(V2_ITEMS.get(spec["id"], {}))
-        if spec["category"] in ("building", "staff") and "cost_strategy" not in spec:
+        if (
+            spec["category"] in ("building", "staff")
+            and "cost_strategy" not in spec
+            and spec["cost"]["budget"] >= V2_GROWTH_FROM_COST
+        ):
             spec["cost_strategy"] = ExponentialCost(V2_GROWTH)
         if spec.get("category") == "staff":
             spec["upkeep"] = round(spec["cost"]["budget"] / V2_UPKEEP_DIVISOR, 4)

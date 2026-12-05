@@ -3,6 +3,7 @@
     python -m sim run --strategies random,greedy-cheapest --seeds 0-99 --out runs.jsonl
     python -m sim rector  --seeds 50          # "Who is the better Rector?"
     python -m sim balance --seeds 50          # balance sweep (before/after)
+    python -m sim economy --seeds 200         # balance_v1 vs balance_v2, pacing checks
     python -m sim scaling --runs 96           # speed-up vs workers
     python -m sim merge part-*.jsonl --out summary.json   # after a SLURM job array
 
@@ -20,7 +21,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from sim.executors import make_executor
-from sim.experiments import balance_sweep, rector_comparison, scaling_benchmark
+from sim.experiments import (
+    balance_sweep,
+    economy_comparison,
+    rector_comparison,
+    scaling_benchmark,
+)
 from sim.runner import RunResult, RunSpec, run_game
 from sim.stats import environment, summarize
 
@@ -72,6 +78,10 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("--seeds", type=int, default=50)
         p.add_argument("--workers", type=int, default=None)
+    economy = sub.add_parser("economy", help="balance_v1 vs balance_v2 with pacing checks")
+    economy.add_argument("--seeds", type=int, default=200)
+    economy.add_argument("--planner-seeds", type=int, default=60)
+    economy.add_argument("--workers", type=int, default=None)
     scaling = sub.add_parser("scaling")
     scaling.add_argument("--runs", type=int, default=96)
     scaling.add_argument("--max-workers", type=int, default=None)
@@ -106,6 +116,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "rector":
         path = save("rector_comparison", rector_comparison(args.seeds, args.workers))
+    elif args.command == "economy":
+        path = save(
+            "economy_v1_v2", economy_comparison(args.seeds, args.planner_seeds, args.workers)
+        )
     elif args.command == "balance":
         path = save("balance_sweep", balance_sweep(args.seeds, args.workers))
     else:
