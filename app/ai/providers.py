@@ -226,7 +226,8 @@ class GuardedRector:
     # ------------------------------------------------------------------ helpers
 
     def _call_with_timeout(self, observation: Observation) -> RectorDecision:
-        assert self.primary is not None
+        if self.primary is None:  # checked by the caller; keeps mypy and bandit happy
+            raise ProviderUnavailable("No language model configured.")
         future = self._pool.submit(self.primary.decide, observation)
         return future.result(timeout=self._timeout)
 

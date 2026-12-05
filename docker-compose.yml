@@ -6,9 +6,32 @@ services:
       - "8000:8000"
     environment:
       TYCOON_OFFLINE_CAP_HOURS: "8"
+      # "planner" (offline, default) or "ollama" (start with: --profile ollama)
+      TYCOON_AI_PROVIDER: ${TYCOON_AI_PROVIDER:-planner}
+      TYCOON_OLLAMA_URL: http://ollama:11434
+      TYCOON_OLLAMA_MODEL: ${TYCOON_OLLAMA_MODEL:-llama3.2:3b}
     volumes:
       - tycoon-data:/data  # SQLite database survives container restarts
     restart: unless-stopped
 
+  # Optional local language model for the AI Rector:
+  #   TYCOON_AI_PROVIDER=ollama docker compose --profile ollama up --build
+  #   docker compose exec ollama ollama pull llama3.2:3b
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+    # CPU works for a 3B model (slowly). For an NVIDIA GPU (needs the NVIDIA Container Toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
 volumes:
   tycoon-data:
+  ollama-models:

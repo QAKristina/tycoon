@@ -112,3 +112,27 @@ Estimates are in focused working hours.
 
 Total Tier 1: about 40 h, which is feasible in the 5-day window. Each step is committed separately
 with the tests green.
+
+## 3. Status after implementation (2026-12-05)
+
+| Tier 1 item | Status |
+|---|---|
+| Gap analysis | ✅ this file |
+| Engine: determinism, agent API, speed | ✅ `legal_actions` / `apply` / `advance`, seeded RNG, determinism tests |
+| Server-authoritative rules | ✅ unchanged and still tested; AI actions use the same path |
+| AI Rector: planner, Advisor/Autopilot, diary | ✅ `app/ai/`, `frontend/js/rector.js` |
+| Local Ollama provider + fallback | ✅ code and mocked tests. ⚠️ Not tried with a real model: Ollama is not installed on the dev laptop |
+| Batch simulator, balance sweep, Rector comparison, scaling | ✅ `sim/`, `hpc/results/` (laptop measurements, labelled as such) |
+| HPC Lab tab + live mini-simulation | ✅ `frontend/js/hpclab.js` |
+| Demo mode | ✅ `?demo=1` |
+| Demo script | ✅ `docs/demo-script.md` |
+
+Kept simple on purpose: no split-screen race, no AI Event Director, no hosted LLM, no cluster run
+(all Tier 2). The headless engine does about 7.5 game-hours per second per core for a greedy bot
+with a 30 s step, which is roughly 450 game-minutes per second. The original target of
+"thousands" is only reached in parallel (28 game-hours/s on 8 workers). The planner bot is about
+100× more expensive per decision (~40 ms).
+
+**Before the forum:** install Ollama on the demo laptop, `ollama pull llama3.2:3b`, try
+`TYCOON_AI_PROVIDER=ollama`, and optionally run `python -m sim run --strategies llm-rector
+--seeds 0-19` to get the first real LLM Rector numbers.

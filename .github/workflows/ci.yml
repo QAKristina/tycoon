@@ -30,9 +30,9 @@ jobs:
       - name: mypy
         run: mypy
       - name: pytest with coverage
-        run: pytest --cov=app --cov-report=term --cov-report=xml
-      - name: Balance smoke test (bot plays 1 simulated hour)
-        run: python -m scripts.simulate_balance --hours 1
+        run: pytest --cov=app --cov=sim --cov-report=term --cov-report=xml
+      - name: Simulation smoke test (100 games, 2 game-hours each)
+        run: python -m sim run --strategies greedy-cheapest,random --seeds 50 --hours 2 --out smoke.jsonl
 
   security:
     name: Security checks

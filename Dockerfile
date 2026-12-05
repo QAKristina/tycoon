@@ -4,6 +4,7 @@ WORKDIR /build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 COPY pyproject.toml README.md ./
 COPY app ./app
+COPY sim ./sim
 RUN pip wheel --wheel-dir /wheels .
 
 # ---------------------------------------------------------------- runtime stage
@@ -18,7 +19,9 @@ RUN useradd --create-home --uid 10001 rector \
 COPY --from=build /wheels /wheels
 RUN pip install --no-cache-dir /wheels/* && rm -rf /wheels
 COPY app ./app
+COPY sim ./sim
 COPY frontend ./frontend
+COPY hpc/results ./hpc/results
 
 USER rector
 VOLUME ["/data"]

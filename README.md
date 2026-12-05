@@ -14,6 +14,17 @@ design patterns used where they actually help, and a full quality toolchain.
 > *A fan-made parody. Not affiliated with or endorsed by the University of Donja Gorica.
 > All numbers, people and events are fictional.*
 
+**Forum edition (3rd HPC & AI Forum, December 2026):** the game is also a playful *digital twin*
+of a fictional university:
+
+* An **AI Rector** reads the game state as JSON and runs the university by itself (Advisor or
+  Autopilot). It uses a rollout planner and an optional local language model through Ollama.
+* An **HPC Lab** plays thousands of university futures in parallel. It compares
+  decision-makers and balances the economy.
+* There is one engine for all three. See [docs/ai-and-hpc.md](docs/ai-and-hpc.md),
+  [docs/demo-script.md](docs/demo-script.md), [docs/architecture.md](docs/architecture.md) and
+  [docs/gap-analysis.md](docs/gap-analysis.md).
+
 ---
 
 ## Quick start
@@ -30,28 +41,70 @@ uvicorn app.main:app --reload
 Open <http://localhost:8000>. Your progress is stored in `data/university_tycoon.db`
 (SQLite) and survives restarts. API docs: <http://localhost:8000/docs>.
 
+**Forum demo:** open <http://localhost:8000/?demo=1>. It loads a busy prepared campus with a demo
+bar: 1×/10×/100× speed (enforced on the server, demo saves only), *Trigger event*, *Start AI
+Rector* and *Reset demo*. Demo saves live in the browser tab only and never replace your own
+save. `GET /api/status` (and a log line at startup) reports the active AI brain, whether Ollama
+is reachable and which HPC results are loaded.
+
+### AI Rector with a local language model (optional)
+
+The default brain is the **rollout planner**. It is offline, free and deterministic. To let a
+small open-weights model write the decisions:
+
+```powershell
+ollama pull llama3.2:3b          # any 3-8B instruct model works; a GPU helps
+$env:TYCOON_AI_PROVIDER = "ollama"
+uvicorn app.main:app
+```
+
+If Ollama is down or slower than `TYCOON_AI_TIMEOUT` (10 s), the game falls back to the
+planner automatically and shows an "offline brain" badge. A hosted LLM provider is **not**
+implemented. If you add one, read the key from an environment variable only and set a hard
+spending limit with the provider.
+
+### HPC: batch simulations
+
+```powershell
+python -m sim rector  --seeds 30   # who is the better Rector? -> hpc/results/rector_comparison.json
+python -m sim balance --seeds 30   # balance sweep before/after -> hpc/results/balance_sweep.json
+python -m sim scaling --runs 48    # speed-up vs workers        -> hpc/results/scaling.json
+python -m sim run --strategies random,rollout-planner --seeds 0-99 --out runs.jsonl
+python -m sim run --strategies llm-rector --seeds 0-19            # needs Ollama
+```
+
+On a SLURM cluster, `sbatch hpc/slurm/sweep.sbatch` runs a job array, with each task taking a
+slice of the seeds. Then `bash hpc/slurm/merge.sh` combines the slices. The MPI executor needs
+`pip install -e ".[hpc]"`. All result files record the hardware, worker or node count, wall time,
+number of runs and git commit. The committed results were measured on a laptop and are labelled
+as such.
+
 ### Docker
 
 ```powershell
-docker compose up --build
+docker compose up --build                       # the game (planner brain)
+$env:TYCOON_AI_PROVIDER = "ollama"; docker compose --profile ollama up --build   # + Ollama
+docker compose exec ollama ollama pull llama3.2:3b
 ```
 
-The database lives in the `tycoon-data` volume.
+The database lives in the `tycoon-data` volume. The Ollama service runs on the CPU by default.
+For an NVIDIA GPU, uncomment the `deploy.resources` block in `docker-compose.yml` (this needs
+the NVIDIA Container Toolkit).
 
 ### Quality checks
 
 ```powershell
-pytest --cov=app                 # 130+ unit & integration tests, ~98% coverage
+pytest --cov=app --cov=sim       # ~200 unit & integration tests
 ruff check . ; ruff format --check .
 mypy                             # strict mode
 bandit -c pyproject.toml -r app  # static security analysis
 pip-audit                        # known-vulnerable dependencies
 pre-commit install               # run the checks on every commit
-python -m scripts.simulate_balance --hours 6   # a bot plays the game to check balancing
+python -m sim run --strategies greedy-cheapest,random --seeds 50 --hours 2   # simulation smoke test
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs all of the above on Python 3.12 and 3.13 and
-builds + smoke-tests the Docker image.
+GitHub Actions (`.github/workflows/ci.yml`) runs all of the above on Python 3.12 and 3.13,
+including a 100-game simulation smoke test, and builds and smoke-tests the Docker image.
 
 ### Configuration
 
@@ -159,23 +212,24 @@ leaderboard (`GET /api/leaderboard`).
 
 ### Design patterns (and where they really are)
 
-| Pattern | Where | Why it is there |
-|---|---|---|
-| **Factory** | `ItemFactory` in `game/catalog.py` | Builds the right `CatalogItem` subclass from plain data; subclasses self-register with a decorator. |
-| **Strategy** | `ExponentialCost` / `FlatCost`, `MilestoneProduction` / `LinearProduction` in `game/economy.py` | Each item is configured with how its price grows and how its output scales. |
-| **Decorator** | `BoostedSource` in `game/production.py` | Temporary event effects wrap production sources; stacking events = wrapping twice. |
-| **Observer** | `EventBus` in `game/observer.py`; `ProgressionTracker`, `AchievementTracker` subscribe | Commands publish facts; promotions, achievements and notifications react. |
-| **State** | `RankState` subclasses in `game/progression.py` | Rank-specific bonuses, event frequency and promotion rules live in the state objects. |
-| **Command** | `ClickCommand`, `PurchaseCommand`, `ResolveEventCommand` in `game/commands.py` | Player actions are objects the service handles uniformly. |
-| **Template Method** | `Command.execute()` = `validate()` → `perform()` | Fixed algorithm, steps supplied by subclasses. |
-| **Chain of Responsibility** | `game/validation.py` | Quantity → rank → prerequisite → max level → affordability; reused without the last link to explain locks in the UI. |
-| **Composite** | `ResearchBranch` / `ResearchLeaf` in `game/catalog.py` | Research tree; branches and upgrades share one interface (`completed`, `total`, iteration). |
-| **Adapter** | `SqlAlchemyGameRepository` | Converts between the `GameState` dataclass and six relational tables. |
-| **Facade** | `GameEngine` in `game/engine.py` | Five methods hide calculator, simulator, events, observers and validation. |
-| **Builder** | `GameStateBuilder` in `game/builders.py` | Creates the starting university and readable test scenarios. |
-| **Iterator** | generators: `time_slices`, `GameState.iter_history`, `AchievementRegistry.newly_unlocked`, research-tree iteration | Lazy iteration over time, events, achievements and upgrades. |
-| **Unit of Work** | `SqlAlchemyUnitOfWork` (context manager) | One transaction per player action. |
-| **Singleton** | *deliberately not used as a class.* Settings are cached by `@lru_cache get_settings()`; everything else is injected. |
+The full list, with file, class and the reason for each pattern, is in
+[docs/architecture.md](docs/architecture.md). In short:
+
+* **Facade**: `GameEngine`.
+* **Command + Template Method**: player, AI and bot actions.
+* **Chain of Responsibility**: purchase validation.
+* **Strategy**: cost and production formulas, Rector providers, bot strategies, executors.
+* **Proxy**: `GuardedRector` around the language model.
+* **Decorator**: timed event effects.
+* **Observer**: promotions and achievements.
+* **State**: ranks.
+* **Factory**: catalogue items.
+* **Composite**: the research tree.
+* **Builder**: new games and the demo campus.
+* **Adapter / Repository** and **Unit of Work**: persistence.
+* **Iterator** (generators): time slices and streamed simulation results.
+
+The Singleton pattern is deliberately *not* used.
 
 Other course topics: type hints everywhere (mypy `strict`), dataclasses (`frozen`, `slots`),
 `Protocol` and `ABC`, dependency injection (constructor injection + FastAPI `Depends`),
@@ -201,10 +255,12 @@ context managers (unit of work, per-player lock), generators, composition over i
 
 ### Balancing
 
-`scripts/simulate_balance.py` lets a greedy bot play the real engine with simulated time. With
-perfect play the bot reaches Dean in ~9 min, Vice-Rector ~33 min, Rector ~1.5 h and
-University Emperor ~2.7 h; human players take noticeably longer. Tune numbers in
-`game/catalog_data.py`, `game/balance.py` and `game/progression.py`.
+`python -m sim balance` plays the real engine with bots across many seeds and balance variants.
+The committed sweep led to one change: the International Campus now costs €900k instead of
+€1.5M, which shortens the Vice-Rector → Rector plateau. With 30 seeds per bot (and a simulated
+intern clicking twice per second), the median bot reaches Dean in 12–22 game-minutes and Rector
+in 84–109. Tune the numbers in `game/catalog_data.py`, `game/balance.py` and
+`game/progression.py`. The older single-bot script `scripts/simulate_balance.py` still works.
 
 ### Possible extensions
 
