@@ -2,6 +2,7 @@
 // The browser only sends intents ("buy a library"); the server computes every number.
 
 const PLAYER_KEY = "udg-tycoon-player-id";
+const DEMO_KEY = "udg-tycoon-demo-id"; // demo saves live in this tab only, never replace yours
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -16,13 +17,15 @@ export function requestId() {
 }
 
 export class Api {
-  constructor() {
-    this.playerId = localStorage.getItem(PLAYER_KEY);
+  constructor({ demo = false } = {}) {
+    this.store = demo ? sessionStorage : localStorage;
+    this.key = demo ? DEMO_KEY : PLAYER_KEY;
+    this.playerId = this.store.getItem(this.key);
   }
 
   setPlayer(id) {
     this.playerId = id;
-    localStorage.setItem(PLAYER_KEY, id);
+    this.store.setItem(this.key, id);
   }
 
   async #request(method, path, body) {
@@ -97,6 +100,26 @@ export class Api {
 
   acceptSuggestion(id) {
     return this.#request("POST", `/api/ai/suggestions/${encodeURIComponent(id)}/accept`);
+  }
+
+  // ---------------------------------------------------------------- demo mode
+
+  async createDemo() {
+    const state = await this.#request("POST", "/api/demo");
+    this.setPlayer(state.player_id);
+    return state;
+  }
+
+  setSpeed(speed) {
+    return this.#request("PUT", "/api/demo/speed", { speed });
+  }
+
+  triggerEvent() {
+    return this.#request("POST", "/api/demo/event");
+  }
+
+  systemStatus() {
+    return this.#request("GET", "/api/status");
   }
 
   // ---------------------------------------------------------------- HPC Lab

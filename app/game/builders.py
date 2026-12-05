@@ -87,3 +87,31 @@ def starting_university(player_id: str, name: str, now: float, budget: float) ->
         .with_item("lecturer", 1)
         .build()
     )
+
+
+DEMO_ITEMS: dict[str, int] = {
+    # A busy mid-game campus for the forum demo (fictional numbers, of course).
+    "small_classroom": 40, "coffee_machine": 9, "admin_office": 25, "library": 14,
+    "exam_factory": 8, "computer_lab": 6, "lecture_hall": 4, "auto_grading": 1,
+    "teaching_assistant": 18, "lecturer": 14, "secretary": 9, "professor": 6, "it_admin": 3,
+    "erasmus_coordinator": 1, "fist": 2, "economics": 2, "applied_sciences": 1, "arts": 1,
+    "rubber_stamp": 1, "triplicate_forms": 1, "double_espresso": 1, "free_refills": 1,
+    "office_hours": 1, "peer_review": 1, "campus_wifi": 1,
+}  # fmt: skip
+
+
+def demo_university(player_id: str, now: float) -> GameState:
+    """A prepared Dean-level university: many buildings, walking students, decisions to make."""
+    builder = (
+        GameStateBuilder(player_id, now)
+        .named("Demo University of Tomorrow")
+        .with_rank(RankId.DEAN)
+        .with_budget(120_000)
+        .with_knowledge(40_000)
+        .with_reputation(3_200)
+        .with_students(1_050)
+        .first_event_after(25)
+    )
+    for item_id, level in DEMO_ITEMS.items():
+        builder.with_item(item_id, level)
+    return builder.build()

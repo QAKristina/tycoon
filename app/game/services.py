@@ -18,6 +18,7 @@ from typing import Any, Literal, TypeVar
 from app.domain.errors import DuplicateRequest, GameError, PlayerNotFound
 from app.domain.interfaces import Clock, UnitOfWork
 from app.domain.models import GameState, LeaderboardEntry, PlayerSettings
+from app.game.builders import demo_university
 from app.game.context import Notification
 from app.game.engine import ActionOutcome, GameEngine
 from app.game.snapshot import GameSnapshot
@@ -100,6 +101,38 @@ class GameService:
             player_id,
             request_id,
             lambda s, now: self._engine.resolve_event(s, event_id, choice_id, now),
+        )
+
+    # ------------------------------------------------------------------ demo mode
+
+    def create_demo(self) -> GameSnapshot:
+        """A prepared mid-game university, flagged as a demo (only demos may speed up)."""
+        now = self._clock.now()
+        state = demo_university(self._id_factory(), now)
+        state.click_tokens = self._engine.balance.click_burst
+        with self._uow_factory() as uow:
+            uow.games.add(state)
+            uow.sessions.save_settings(PlayerSettings(state.player_id, is_demo=True))
+            uow.commit()
+        hello = Notification(
+            "rank",
+            "Demo campus loaded",
+            "A busy Dean-level university. Try the AI Rector and the HPC Lab!",
+            "🎬",
+        )
+        return self._engine.snapshot(state, now, [hello])
+
+    def set_speed(self, player_id: str, speed: float) -> PlayerSettings:
+        def change(settings: PlayerSettings) -> None:
+            settings.speed = speed
+
+        return self.update_settings(player_id, change)
+
+    def force_event(self, player_id: str) -> ActionResponse:
+        if not self.settings(player_id).is_demo:
+            raise GameError("Events can only be triggered on demo universities.")
+        return self._execute(
+            player_id, None, lambda s, now: self._engine.force_event(s, now).notifications
         )
 
     def apply_action(
@@ -194,7 +227,12 @@ class GameService:
             uow.games.save(state)
             if request_id:
                 uow.games.mark_processed(player_id, request_id, now)
+            sped_up = uow.sessions.get_settings(player_id).speed != 1.0
             uow.commit()
+
+        if sped_up:  # a 100x demo is not "away for hours": skip the welcome-back toast
+            notes = outcome.notifications if isinstance(outcome, ActionOutcome) else outcome
+            notes[:] = [n for n in notes if n.kind != "offline"]
 
         if isinstance(outcome, ActionOutcome):
             snapshot = self._engine.snapshot(state, now, outcome.notifications)

@@ -23,7 +23,8 @@ const TAB_INTROS = {
   hpc: "The game is a digital twin of a (fictional) university. Here we play thousands of its futures in parallel to compare decision-makers and balance the economy.",
 };
 
-const api = new Api();
+const DEMO = new URLSearchParams(location.search).has("demo");
+const api = new Api({ demo: DEMO });
 const hpcLab = new HpcLab(api);
 const game = {
   state: null,
@@ -406,7 +407,65 @@ function bindEvents() {
   ui.setupTooltips();
 }
 
+// ------------------------------------------------------------------ forum demo mode
+
+async function resetDemo() {
+  const state = await api.createDemo();
+  game.hiddenEventId = null;
+  rector.seen.clear();
+  rector.firstLoad = true;
+  setSpeedButtons(1);
+  applyState(state, { force: true });
+  rector.refresh();
+  world.home();
+}
+
+function setSpeedButtons(speed) {
+  document.querySelectorAll("#demo-speed [data-speed]").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.speed) === speed);
+  });
+}
+
+async function setupDemo() {
+  document.body.classList.add("demo");
+  $("#demo-bar").hidden = false;
+  $("#demo-speed").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-speed]");
+    if (!btn) return;
+    try {
+      const res = await api.setSpeed(Number(btn.dataset.speed));
+      setSpeedButtons(res.speed);
+      ui.toast({ kind: "rank", title: `Time runs ${res.speed}× faster`, message: "Enforced on the server, demo saves only.", icon: "⏩" }, 2500);
+    } catch (error) {
+      showError(error);
+    }
+  });
+  $("#demo-event").addEventListener("click", async () => {
+    try {
+      const res = await api.triggerEvent();
+      game.hiddenEventId = null;
+      applyState(res.state, { force: true });
+    } catch (error) {
+      showError(error);
+    }
+  });
+  $("#demo-ai").addEventListener("click", async () => {
+    showRector(true);
+    await rector.setMode("autopilot");
+  });
+  $("#demo-reset").addEventListener("click", () => resetDemo().catch(showError));
+  try {
+    const st = await api.systemStatus();
+    const llm = st.ollama.configured ? (st.ollama.reachable ? `🧠 ${st.ollama.model}` : "⚠️ Ollama offline → planner") : "🧮 planner brain";
+    $("#demo-status").textContent = `${llm} · 🖥️ ${st.hpc_results.length} HPC result sets`;
+    $("#demo-status").title = JSON.stringify(st, null, 1);
+  } catch {
+    $("#demo-status").textContent = "status unavailable";
+  }
+}
+
 async function loadOrCreatePlayer() {
+  if (DEMO && !api.playerId) return api.createDemo();
   if (api.playerId) {
     try {
       return await api.state();
@@ -435,8 +494,9 @@ async function boot() {
     bindEvents();
     applyState(state, { force: true });
     const wide = window.innerWidth > 1100;
-    showRector(localStorage.getItem("udg-rector-open") === "1" || (wide && localStorage.getItem("udg-rector-open") === null));
+    showRector(DEMO || localStorage.getItem("udg-rector-open") === "1" || (wide && localStorage.getItem("udg-rector-open") === null));
     rector.refresh();
+    if (DEMO) await setupDemo();
     setInterval(flushClicks, CLICK_FLUSH_MS);
     setInterval(refresh, POLL_MS);
     setInterval(() => {

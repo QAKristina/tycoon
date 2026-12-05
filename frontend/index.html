@@ -110,6 +110,20 @@
     </nav>
   </div>
 
+  <!-- ============================================================ forum demo bar (?demo=1) -->
+  <div class="demo-bar" id="demo-bar" hidden>
+    <span class="demo-tag">🎬 DEMO</span>
+    <div class="seg speed" id="demo-speed" role="group" aria-label="Game speed">
+      <button type="button" data-speed="1" class="active">1×</button>
+      <button type="button" data-speed="10">10×</button>
+      <button type="button" data-speed="100">100×</button>
+    </div>
+    <button type="button" class="btn" id="demo-event">⚡ Trigger event</button>
+    <button type="button" class="btn ai" id="demo-ai">🤖 Start AI Rector</button>
+    <button type="button" class="btn danger" id="demo-reset">↺ Reset demo</button>
+    <span class="demo-status" id="demo-status">checking…</span>
+  </div>
+
   <!-- ============================================================ management drawer -->
   <aside class="drawer" id="drawer" aria-label="Management panel" hidden>
     <header class="drawer-head">

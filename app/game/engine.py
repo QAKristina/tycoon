@@ -104,6 +104,14 @@ class GameEngine:
         self.bus.publish(Topic.RESOURCES_CHANGED, ctx)
         return ctx
 
+    def force_event(self, state: GameState, now: float) -> GameContext:
+        """Demo button: make the next random event happen right now (if none is pending)."""
+        ctx = self.sync(state, now)
+        if state.pending_event is None:
+            state.next_event_at = now
+            self.events.maybe_trigger(ctx)
+        return ctx
+
     # ------------------------------------------------------------------ actions
 
     def click(self, state: GameState, count: int, now: float) -> ActionOutcome:

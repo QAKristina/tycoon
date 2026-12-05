@@ -695,3 +695,26 @@ body.rector-open .toasts { right: 364px; }
 .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-left: 8px; }
 .progress { height: 14px; margin: 10px 0 4px; border-radius: 8px; background: #efe7f9; overflow: hidden; }
 .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #a77bf3, #6c3bd1); transition: width 0.4s; }
+
+/* ----------------------------------------------------------------- forum demo mode (?demo=1) */
+.demo-bar {
+  position: fixed; z-index: 40; top: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  background: rgba(29, 43, 74, 0.94); border: 3px solid #fff; border-radius: 18px;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+}
+.demo-tag { color: var(--gold); font-weight: 900; font-size: 14px; }
+.demo-bar .btn { padding: 6px 12px; font-size: 13px; }
+.demo-bar .btn.ai { background: linear-gradient(180deg, #a77bf3, #6c3bd1); box-shadow: 0 4px 0 #4b2496; }
+.seg.speed { grid-template-columns: repeat(3, auto); background: rgba(255, 255, 255, 0.15); }
+.seg.speed button { color: #fff; padding: 6px 10px; }
+.demo-status { color: #cfd8ee; font-size: 12px; font-weight: 800; white-space: nowrap; }
+/* Projector (1920x1080): everything a bit larger and bolder. */
+@media (min-width: 1600px) {
+  body.demo .hud, body.demo .drawer, body.demo .inspector, body.demo .toasts, body.demo .event-card, body.demo .demo-bar { zoom: 1.2; }
+  body.demo .entry .reason { font-size: 14.5px; }
+}
+@media (max-width: 1100px) {
+  .demo-bar { top: auto; bottom: 100px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 20px); }
+  .demo-status { display: none; }
+}

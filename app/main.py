@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.ai.runner import RectorRunner
-from app.api.routes import ai, game, hpc, meta
+from app.api.routes import ai, demo, game, hpc, meta
 from app.core.config import Settings, get_settings
 from app.core.dependencies import build_container
 from app.domain.errors import GameError
@@ -36,8 +36,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         runner = RectorRunner(container.rector) if settings.ai_background else None
         if runner:
             runner.start()
-        brain = container.rector.rector.brain
-        log.info("AI Rector brain: %s (%s)", brain.name, brain.model)
+        report = demo.system_report(container)
+        log.info(
+            "System check: AI provider=%s, brain=%s, Ollama=%s, HPC results=%s, demo=%s",
+            report["ai_provider"], report["active_brain"],
+            report["ollama"].get("message", "not configured"),
+            ", ".join(report["hpc_results"]) or "none", report["demo_enabled"],
+        )  # fmt: skip
         yield
         if runner:
             runner.stop()
@@ -67,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(game.router)
     app.include_router(ai.router)
     app.include_router(hpc.router)
+    app.include_router(demo.router)
     if FRONTEND_DIR.is_dir():
         app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
     return app

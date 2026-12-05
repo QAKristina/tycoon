@@ -13,6 +13,7 @@ from app.domain.errors import (
 from app.game.engine import GameEngine
 from app.game.services import GameService
 from app.infrastructure.repositories.memory_repository import InMemoryGameRepository
+from app.infrastructure.repositories.session_repository import InMemorySessionRepository
 from app.infrastructure.unit_of_work import InMemoryUnitOfWork
 from tests.conftest import FakeClock
 
@@ -103,3 +104,17 @@ def test_service_uses_injected_clock(engine: GameEngine, repo: InMemoryGameRepos
     snapshot = service.create_player("Mocked U")
     assert snapshot.server_time == 123.0
     clock.now.assert_called()
+
+
+def test_demo_speed_runs_game_time_faster(engine: GameEngine, clock: FakeClock) -> None:
+    repo, sessions = InMemoryGameRepository(), InMemorySessionRepository()
+    svc = GameService(lambda: InMemoryUnitOfWork(repo, sessions), engine, clock, lambda: PLAYER)
+    svc.create_demo()
+    svc.set_speed(PLAYER, 10)
+    start = svc.game_time(PLAYER)
+    clock.advance(6)
+    svc.get_state(PLAYER)  # folds 6 real seconds at 10x
+    assert svc.game_time(PLAYER) - start == pytest.approx(60)
+    svc.set_speed(PLAYER, 1)
+    clock.advance(5)
+    assert svc.game_time(PLAYER) - start == pytest.approx(65)

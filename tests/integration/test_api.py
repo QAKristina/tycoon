@@ -172,3 +172,27 @@ def test_hpc_lab_results_and_minisim(client: TestClient) -> None:
     assert results["scaling"]["environment"]["measured_on"] == "local-machine"
     assert client.post("/api/hpc/minisim", json={"seeds": 1000}).status_code == 422
     assert client.get("/api/hpc/minisim").json()["total"] == 0
+
+
+def test_demo_mode(client: TestClient, player: dict[str, str]) -> None:
+    demo = client.post("/api/demo")
+    assert demo.status_code == 201
+    body = demo.json()
+    assert body["rank"]["title"] == "Dean" and body["resources"]["students"] > 500
+    headers = {"X-Player-Id": body["player_id"]}
+    assert client.put("/api/demo/speed", json={"speed": 100}, headers=headers).json() == {
+        "speed": 100.0
+    }
+    assert client.put("/api/demo/speed", json={"speed": 7}, headers=headers).status_code == 422
+    # Normal universities can never be sped up or get forced events.
+    assert client.put("/api/demo/speed", json={"speed": 10}, headers=player).status_code == 400
+    assert client.post("/api/demo/event", headers=player).status_code == 400
+    event = client.post("/api/demo/event", headers=headers).json()
+    assert event["state"]["pending_event"] or event["state"]["events"]
+
+
+def test_system_status(client: TestClient) -> None:
+    report = client.get("/api/status").json()
+    assert report["ai_provider"] == "planner"
+    assert report["ollama"] == {"configured": False}
+    assert "scaling" in report["hpc_results"]
