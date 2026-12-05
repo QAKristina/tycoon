@@ -743,6 +743,9 @@ export class World {
 
   #drawEffects(dt) {
     const { ctx } = this;
+    // Fast-forwarded demos celebrate a lot: keep the effect lists short for smooth frames.
+    if (this.particles.length > 240) this.particles.splice(0, this.particles.length - 240);
+    if (this.floaters.length > 40) this.floaters.splice(0, this.floaters.length - 40);
     this.particles = this.particles.filter((p) => (p.t += dt) < 1.2);
     for (const p of this.particles) {
       p.vy += 420 * dt;

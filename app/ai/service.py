@@ -25,6 +25,7 @@ from app.game.services import ActionResponse, GameService
 log = logging.getLogger("tycoon.ai")
 
 DIARY_LENGTH = 25
+MIN_REAL_GAP = 2.0  # seconds of real time between two decisions (except for a crisis)
 
 
 class DecisionNotFound(GameError):
@@ -62,6 +63,7 @@ class RectorService:
         self._memory: dict[str, RectorMemory] = {}
         self._urgent: set[str] = set()
         self._thinking: set[str] = set()
+        self._last_real: dict[str, float] = {}
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------------ queries
@@ -150,6 +152,11 @@ class RectorService:
         )
         if reason is None:
             return None
+        real = self._clock.now()
+        too_soon = real - self._last_real.get(player_id, -1e9) < MIN_REAL_GAP
+        if too_soon and reason not in ("crisis", "requested"):
+            return None  # at 100x the cadence would fire several times per second
+        self._last_real[player_id] = real
         turn = self.rector.think(state, now)
         self._memory[player_id] = self._cadence.remember(state, now, turn)
         record = self._record(player_id, state, now, mode, turn)

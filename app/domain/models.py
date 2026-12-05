@@ -164,9 +164,13 @@ class PlayerSettings:
     def game_time(self, real_now: float) -> float:
         return real_now + self.time_offset
 
-    def fold_speed(self, real_now: float, max_gap: float = 60.0) -> None:
-        """Account for real time that passed at ``speed`` since ``last_real``."""
-        if self.last_real and self.speed != 1.0:
+    def fold_speed(self, real_now: float, max_gap: float = 60.0, *, paused: bool = False) -> None:
+        """Account for real time that passed at ``speed`` since ``last_real``.
+
+        ``paused``: a crisis waits for an answer, so the fast-forward stops (1x) until it
+        is resolved - at 100x a 90-second decision window would last under a second.
+        """
+        if self.last_real and self.speed != 1.0 and not paused:
             gap = min(max(0.0, real_now - self.last_real), max_gap)
             self.time_offset += (self.speed - 1.0) * gap
         self.last_real = real_now

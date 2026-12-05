@@ -65,7 +65,10 @@ def build_container(settings: Settings) -> Container:
     primary: RectorProvider | None = ollama
     brain = GuardedRector(primary, timeout=settings.ai_timeout)
     planner = RolloutPlanner(
-        PlannerConfig(rollouts=settings.ai_rollouts), settings.balance(), engine.catalog
+        # Coarse, cheap rollouts: the laptop must keep rendering the game smoothly at 100x.
+        PlannerConfig(rollouts=settings.ai_rollouts, step=120, shortlist=6),
+        settings.balance(),
+        engine.catalog,
     )
     rector = RectorService(
         games,

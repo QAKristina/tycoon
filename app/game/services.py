@@ -199,12 +199,12 @@ class GameService:
 
     # ------------------------------------------------------------------ plumbing
 
-    def _game_now(self, uow: UnitOfWork, player_id: str) -> float:
+    def _game_now(self, uow: UnitOfWork, player_id: str, *, paused: bool = False) -> float:
         """Game time of this university. Equal to real time unless a demo is sped up."""
         settings = uow.sessions.get_settings(player_id)
         real = self._clock.now()
         if settings.speed != 1.0:
-            settings.fold_speed(real)
+            settings.fold_speed(real, paused=paused)
             uow.sessions.save_settings(settings)
         return settings.game_time(real)
 
@@ -215,7 +215,7 @@ class GameService:
                 raise PlayerNotFound("This university does not exist (yet).")
             if request_id and uow.games.has_processed(player_id, request_id):
                 raise DuplicateRequest("This request was already processed.")
-            now = self._game_now(uow, player_id)
+            now = self._game_now(uow, player_id, paused=state.pending_event is not None)
             try:
                 outcome = action(state, now)
             except GameError:

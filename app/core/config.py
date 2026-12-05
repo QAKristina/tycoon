@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     ollama_model: str = "llama3.2:3b"
     ai_timeout: float = Field(default=10.0, gt=0, le=60)
     ai_interval: float = Field(default=25.0, ge=5, le=600)  # game-seconds between decisions
-    ai_rollouts: int = Field(default=4, ge=1, le=50)
+    ai_rollouts: int = Field(default=2, ge=1, le=50)
     ai_background: bool = True  # tests switch the background thread off
 
     # Forum demo mode (?demo=1): prepared save, speed-up, trigger buttons.

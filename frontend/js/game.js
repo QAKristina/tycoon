@@ -415,6 +415,7 @@ async function resetDemo() {
   game.hiddenEventId = null;
   rector.seen.clear();
   rector.firstLoad = true;
+  rector.signature = null;
   setSpeedButtons(1);
   applyState(state, { force: true });
   rector.refresh();

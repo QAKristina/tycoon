@@ -72,6 +72,9 @@ export class RectorPanel {
     brain.title = status.offline_reason || "Which brain makes the decisions";
     this.$("#rector-thinking").hidden = !(status.thinking && status.mode !== "off");
 
+    const signature = JSON.stringify([status.suggestion?.id, status.diary.map((d) => [d.id, d.status])]);
+    if (signature === this.signature) return; // nothing new: keep the DOM as it is
+    this.signature = signature;
     this.#renderSuggestion(status.suggestion);
     this.#renderDiary(status.diary);
     this.#announce(status.diary);

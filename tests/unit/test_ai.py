@@ -397,3 +397,17 @@ def test_dismiss_and_switching_off_clear_suggestions(
     assert rector.run_turn(PID) is not None
     rector.set_mode(PID, AiMode.OFF)
     assert rector.status(PID).suggestion is None
+
+
+def test_a_pending_crisis_is_always_answered_by_the_rector(engine: GameEngine) -> None:
+    from app.game.event_data import EVENTS  # noqa: PLC0415
+
+    state = rich_state(engine)
+    ctx = engine.sync(state, 2.0)
+    with_choices = next(d for d in EVENTS if d.choices)
+    engine.events.trigger(ctx, with_choices)
+    assert state.pending_event is not None
+    rector = AIRector(engine, RolloutPlanner(FAST), GuardedRector(None))
+    turn = rector.think(state, 2.0)
+    assert turn.guarded.decision.action_id.startswith("event:")
+    assert all(a.startswith("event:") for a in turn.observation.legal_ids)

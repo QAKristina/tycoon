@@ -9,6 +9,7 @@ from app.ai.observation import Observation, build_observation
 from app.ai.planner import RolloutPlanner
 from app.ai.providers import GuardedDecision, GuardedRector
 from app.domain.models import GameState
+from app.game.actions import EVENT
 from app.game.engine import GameEngine
 
 
@@ -34,6 +35,12 @@ class AIRector:
     def think(self, state: GameState, now: float) -> RectorTurn:
         started = time.perf_counter()
         actions = self.engine.legal_actions(state, now, include_invalid=True)
+        if state.pending_event is not None:
+            # A crisis comes first: the Rector must pick one of the answers (ignoring it
+            # would apply the default, usually bad, outcome).
+            answers = [a for a in actions if a.kind == EVENT and a.valid]
+            if answers:
+                actions = answers
         ranked = self.planner.rank(state, now, actions)
         observation = build_observation(self.engine, state, now, ranked, self.top_n)
         guarded = self.brain.decide(observation)

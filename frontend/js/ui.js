@@ -338,11 +338,14 @@ export function updateEventTimer(card, event, serverNow, budget) {
 
 export function toast({ kind = "info", title, message, icon = "📣" }, ttl = 5200) {
   const box = $("#toasts");
+  // At 10x/100x the game produces many notifications: never stack duplicates.
+  if ([...box.children].some((c) => c.dataset.title === title)) return;
   const el = document.createElement("div");
+  el.dataset.title = title;
   el.className = `toast ${kind}`;
   el.innerHTML = `<div class="t-icon">${esc(icon)}</div><div><b>${esc(title)}</b><span>${esc(message)}</span></div>`;
   box.prepend(el);
-  while (box.children.length > 5) box.lastElementChild.remove();
+  while (box.children.length > 4) box.lastElementChild.remove();
   setTimeout(() => {
     el.classList.add("out");
     setTimeout(() => el.remove(), 400);

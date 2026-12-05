@@ -52,7 +52,7 @@ class MiniSim:
 
 
 class HpcLab:
-    def __init__(self, results_dir: Path = RESULTS_DIR, max_workers: int = 8) -> None:
+    def __init__(self, results_dir: Path = RESULTS_DIR, max_workers: int = 4) -> None:
         self._dir = results_dir
         self._workers = max(1, min(max_workers, (os.cpu_count() or 2) - 1))
         self._job: MiniSim | None = None

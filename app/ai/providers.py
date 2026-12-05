@@ -26,12 +26,13 @@ from app.ai.observation import Observation
 from app.ai.schemas import DECISION_JSON_SCHEMA, RectorDecision
 from app.ai.templates import diary_line, expected_effect
 
-PROMPT_VERSION = "rector-v1"
+PROMPT_VERSION = "rector-v1.1"
 
 SYSTEM_PROMPT = """You are the AI Rector of a FICTIONAL university in a cheerful management game.
 You receive the game state as JSON. Choose exactly ONE action from "legal_actions" and
-copy its "id" exactly into "action_id". Prefer actions with a high "projected.score";
-answer a pending crisis ("event:..." actions) when one is listed.
+copy its "id" exactly into "action_id". Prefer actions with a high "projected.score".
+If "pending_choice" is not null, a crisis needs an answer: you MUST pick one of the
+"event:..." actions (they are the only ones listed then).
 Write "reasoning" as one short, funny, kind diary entry (max 2 sentences, max 200
 characters) that starts with "Day <day>.". Write "expected_effect" in max 12 words.
 Rules: everything is fictional. Never mention real people, real universities, countries,
@@ -103,7 +104,9 @@ class OllamaRector:
             "model": self.model,
             "stream": False,
             "format": DECISION_JSON_SCHEMA,
-            "options": {"temperature": 0.7, "num_predict": 220},
+            # A small context window keeps the model's memory footprint low on a laptop.
+            "options": {"temperature": 0.7, "num_predict": 160, "num_ctx": 2048},
+            "keep_alive": "30m",
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": observation.text},

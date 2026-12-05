@@ -118,3 +118,13 @@ def test_demo_speed_runs_game_time_faster(engine: GameEngine, clock: FakeClock) 
     svc.set_speed(PLAYER, 1)
     clock.advance(5)
     assert svc.game_time(PLAYER) - start == pytest.approx(65)
+
+
+def test_a_pending_crisis_pauses_the_demo_speed_up() -> None:
+    from app.domain.models import PlayerSettings  # noqa: PLC0415
+
+    settings = PlayerSettings("p" * 32, speed=100, is_demo=True, last_real=1_000.0)
+    settings.fold_speed(1_001.0, paused=True)
+    assert settings.time_offset == 0  # paused: one real second = one game second
+    settings.fold_speed(1_002.0)
+    assert settings.time_offset == pytest.approx(99)
