@@ -60,6 +60,46 @@ test those decisions on many simulated futures before trying them in reality.
    observation hash, the chosen action, the reasoning, the model, the prompt version and the
    latency.
 
+### Observation v2 (level economy)
+
+Below is a real observation produced by the engine (`balance_v2`, early game; about 2,400
+characters, roughly 600 tokens). A busy late campus stays under about 3,500 characters.
+Actions are level-based:
+* `unlock:<id>` builds, opens or funds something.
+* `hire:<staff>` hires a staff role.
+* `upgrade:<id>:+<n>` adds levels (+1, +10, or exactly to the next ×2 milestone).
+* `resolve_event:<event>:<choice>` answers a crisis.
+* `wait`.
+
+An action with `time_to_afford_s` is a "save up for it" option. `observation_version` is
+checked by Pydantic, so old or unknown versions fail loudly.
+
+```json
+{
+  "observation_version": 2,
+  "balance_profile": "balance_v2",
+  "day": 1,
+  "rank": {"current": "Student Representative", "next": "Department Coordinator", "progress_pct": 69, "requirements_missing": {"reputation": 0.92}},
+  "resources": {"budget": 907.0, "kp": 9.63, "students": 40.0, "student_capacity": 72.0, "reputation": 2.08, "happiness": 1.04},
+  "per_second": {"budget": 7.09, "kp": 9.83, "reputation": 0.08, "students": 0.35, "staff_upkeep": -0.05},
+  "buildings": [{"id": "small_classroom", "level": 9, "next_milestone": 10, "prod_per_s": {"kp": 2.98}}, {"id": "coffee_machine", "level": 2, "max_level": 25, "next_milestone": 10}, {"id": "admin_office", "level": 2, "next_milestone": 10, "prod_per_s": {"budget": 2.54}}],
+  "staff": [{"id": "teaching_assistant", "level": 3, "next_milestone": 10, "prod_per_s": {"budget": 0.32, "kp": 0.66}, "upkeep_per_s": 0.01}, {"id": "lecturer", "level": 4, "next_milestone": 10, "prod_per_s": {"kp": 4.41, "reputation": 0.08}, "upkeep_per_s": 0.04}],
+  "faculties": [],
+  "research_done": 0,
+  "locked": [{"id": "exam_factory", "unlock": "rank Department Coordinator"}, {"id": "computer_lab", "unlock": "rank Department Coordinator"}, {"id": "lecture_hall", "unlock": "rank Dean"}, {"id": "auto_grading", "unlock": "rank Dean"}],
+  "active_events": [],
+  "legal_actions": [
+    {"id": "upgrade:teaching_assistant:+10", "what": "Teaching Assistant to Lvl 13", "cost": {"budget": 618.0}, "reaches_milestone": true, "projected_10min": {"score": 2.2, "budget": 1152.0, "kp_pct": 35.0, "budget_pct": 36.0, "rank_progress_pct": 20.0}},
+    {"id": "upgrade:teaching_assistant:+7", "what": "Teaching Assistant to Lvl 10", "cost": {"budget": 337.0}, "reaches_milestone": true, "projected_10min": {"score": 1.33, "budget": 1141.0, "kp_pct": 22.0, "budget_pct": 22.0, "rank_progress_pct": 12.0}},
+    {"id": "unlock:library", "what": "Library", "cost": {"budget": 900.0}, "projected_10min": {"score": 1.19, "budget": 75.0, "kp_pct": 22.0, "budget_pct": 13.0, "rank_progress_pct": 10.0}},
+    {"id": "upgrade:small_classroom:+1", "what": "Small Classroom to Lvl 10", "cost": {"budget": 53.0}, "reaches_milestone": true, "projected_10min": {"score": 0.44, "budget": 363.0, "kp_pct": 3.0, "budget_pct": 7.0, "rank_progress_pct": 4.0}},
+    {"id": "upgrade:teaching_assistant:+1", "what": "Teaching Assistant to Lvl 4", "cost": {"budget": 30.0}, "projected_10min": {"score": 0.44, "budget": 174.0, "kp_pct": 3.0, "budget_pct": 7.0, "rank_progress_pct": 4.0}},
+    {"id": "wait", "what": "Wait and let money roll in", "projected_10min": {"score": -0.45, "budget": -296.0, "kp_pct": -10.0, "budget_pct": -7.0, "rank_progress_pct": -4.0}}
+  ],
+  "pending_choice": null
+}
+```
+
 The AI runs in the background on the server. It decides every 25 game-seconds, or immediately
 after a crisis, a promotion, or when the budget passes the price of the next purchase. The game
 never waits for it.

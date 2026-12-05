@@ -32,6 +32,24 @@ validation chain as a human click.
 same seed plus the same commands gives the same game. This is tested in
 `tests/unit/test_agent_api.py`.
 
+**Economy:** `app/game/profiles.py` selects `balance_v1` (the original numbers in
+`catalog_data.py`) or `balance_v2` (documented overrides: upkeep, happiness, tuned growth).
+The engine only reads the profile; there are no economy numbers in routes, services or JS.
+Production is computed in a fixed order in `ProductionCalculator.report`:
+1. Item bonuses.
+2. Tag bonuses.
+3. Resource × "all" (faculties, research, coffee, rank, achievements).
+4. Happiness on KP and attraction.
+5. Timed event modifiers (Decorator).
+6. Upkeep is subtracted from the net €/s.
+
+**Saves:** `players.save_version`. `app/game/migrations.py` upgrades count-era saves (v1) to the
+level system (v2) on load. The upgrade is idempotent and never creates resources.
+
+**AI contract:** actions are `unlock:`, `hire:`, `upgrade:<id>:+<n>`,
+`resolve_event:<event>:<choice>` and `wait` (`app/game/actions.py`). The AI Rector sees
+observation v2 (`app/ai/schemas.py`, `app/ai/observation.py`).
+
 **Persistence:** game state is stored in `players`, `player_items`, `player_achievements`,
 `active_modifiers`, `event_log` and `processed_requests`. AI mode, the demo clock and the AI
 decision log are stored in `player_settings` and `ai_decisions`. These are new tables, so

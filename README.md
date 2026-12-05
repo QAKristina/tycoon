@@ -47,6 +47,28 @@ Rector* and *Reset demo*. Demo saves live in the browser tab only and never repl
 save. `GET /api/status` (and a log line at startup) reports the active AI brain, whether Ollama
 is reachable and which HPC results are loaded.
 
+### Economy: levels and balance profiles
+
+Buildings, staff and faculties have **levels**. Level L→L+1 costs `base × growth^L`; bulk
+buys charge the exact geometric sum. Output is `base × level × 2^milestones`, with milestones
+at levels 10, 25, 50, 100… Two balance profiles exist:
+
+| Profile | What it is |
+|---|---|
+| `balance_v1` | The original economy, pinned by characterization tests (`pytest -m balance_v1`). |
+| `balance_v2` | Staff upkeep (salary per level), happiness (coffee up, crises down; multiplies KP and attraction), tuned mid- and late-game pacing. |
+
+All numbers live in `app/game/catalog_data.py` (v1) and the documented overrides in
+`app/game/profiles.py` (v2). Choose a profile with `TYCOON_BALANCE_PROFILE`. Old saves migrate
+automatically (`x23` becomes `Lvl 23`, see `app/game/migrations.py`). Compare the profiles:
+
+```powershell
+python -m sim economy --seeds 200 --planner-seeds 60   # -> hpc/results/economy_v1_v2.json
+```
+
+The results are in [docs/economy-v2-report.md](docs/economy-v2-report.md); the audit is in
+[docs/economy-audit.md](docs/economy-audit.md).
+
 ### AI Rector with a local language model (optional)
 
 The default brain is the **rollout planner**. It is offline, free and deterministic. To let a

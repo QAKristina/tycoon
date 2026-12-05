@@ -10,11 +10,13 @@ const NAMES = {
   "coffee-first": "☕ Coffee first",
   "research-rush": "🔬 Research rush",
   "rollout-planner": "🤖 AI planner",
+  "milestone-chaser": "★ Milestone chaser",
   "llm-rector": "🧠 LLM Rector",
 };
 const COLORS = {
   random: "#9aa3b5", "greedy-cheapest": "#3d8bf0", "coffee-first": "#a0642d",
   "research-rush": "#1aa3b3", "rollout-planner": "#8f5be0", "llm-rector": "#e0569b",
+  "milestone-chaser": "#d99a00",
 };
 
 // ------------------------------------------------------------------ charts
@@ -136,7 +138,7 @@ export class HpcLab {
     const d = this.data, c = this.container;
     if (!c?.isConnected || c.dataset.tab !== "hpc") return; // the player switched tabs
     const rc = d.rector_comparison, bs = d.balance_sweep, sc = d.scaling;
-    const runs = (rc?.runs ?? 0) + (bs?.runs ?? 0);
+    const runs = (rc?.runs ?? 0) + (bs?.runs ?? 0) + (d.economy_v1_v2?.runs ?? 0);
     const rankBtns = RANKS.map(([id, label]) =>
       `<button type="button" data-rank="${id}" class="${id === this.rank ? "active" : ""}">${label}</button>`).join("");
     let html = `<div class="lab-hero">🖥️ We played <b>${runs.toLocaleString()}</b> university futures in parallel —
@@ -152,6 +154,21 @@ export class HpcLab {
         ${envLine(rc.environment, ` · ${rc.wall_seconds} s wall time`)}</section>`;
     }
     html += this.#miniCard();
+    const eco = d.economy_v1_v2;
+    if (eco) {
+      const sets = Object.fromEntries(Object.entries(eco.profiles).map(([k, v]) => [k, v]));
+      const v2 = eco.profiles.balance_v2.checks;
+      const ok = (flag) => (flag ? "✅" : "⚠️");
+      html += `<section class="lab-card"><h3>Economy v1 vs v2 (levels)</h3>
+        <p class="lab-sub">Median minutes to Rector on the old economy (v1) and the new level economy
+        (v2): ${eco.seeds.bots} seeds per bot, ${eco.seeds["rollout-planner"]} for the planner.</p>
+        <p class="legend"><i class="bar-before"></i>balance_v1 <i class="bar-after"></i>balance_v2</p>
+        ${beforeAfter(sets)}
+        <p class="lab-take">${ok(v2.dead_zone.ok)} longest dead zone ${v2.dead_zone.longest_minutes} min ·
+          ${ok(v2.dominance.ok)} fastest bot ${Math.round(v2.dominance.advantage_vs_planner * 100)}% faster than the planner ·
+          ${ok(v2.pacing.rector.sensible_in_target)} Rector in 60–90 min</p>
+        ${envLine(eco.environment, ` · ${eco.runs.toLocaleString()} games in ${eco.wall_seconds} s`)}</section>`;
+    }
     if (bs) {
       const [before, after] = Object.keys(bs.sets);
       html += `<section class="lab-card"><h3>Balancing the economy</h3>
