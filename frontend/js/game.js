@@ -4,6 +4,7 @@
 // numbers for smooth display (value + rate * elapsed); every real change goes through the API.
 
 import { Api, ApiError } from "./api.js";
+import { RectorPanel } from "./rector.js";
 import * as ui from "./ui.js";
 import { World } from "./world.js";
 
@@ -41,6 +42,7 @@ const game = {
 };
 
 let world = null;
+let rector = null;
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -319,6 +321,15 @@ async function newGame() {
   }
 }
 
+// ------------------------------------------------------------------ AI Rector panel
+
+function showRector(open) {
+  $("#rector").hidden = !open;
+  document.body.classList.toggle("rector-open", open);
+  localStorage.setItem("udg-rector-open", open ? "1" : "0");
+  if (open) rector.refresh();
+}
+
 // ------------------------------------------------------------------ boot
 
 function bindEvents() {
@@ -376,6 +387,8 @@ function bindEvents() {
     const btn = e.target.closest("[data-choice]");
     if (btn && !btn.disabled) resolveChoice(btn);
   });
+  $("#rector-btn").addEventListener("click", () => showRector($("#rector").hidden));
+  $("#rector-close").addEventListener("click", () => showRector(false));
   $("#menu-btn").addEventListener("click", () => $("#menu-dialog").showModal());
   $("#new-game-btn").addEventListener("click", newGame);
   document.addEventListener("visibilitychange", () => {
@@ -409,10 +422,17 @@ async function boot() {
       },
     });
     world.setCatalog(game.catalog.items);
+    rector = new RectorPanel({ api, world, root: $("#rector"), onChanged: () => refresh() });
     bindEvents();
     applyState(state, { force: true });
+    const wide = window.innerWidth > 1100;
+    showRector(localStorage.getItem("udg-rector-open") === "1" || (wide && localStorage.getItem("udg-rector-open") === null));
+    rector.refresh();
     setInterval(flushClicks, CLICK_FLUSH_MS);
     setInterval(refresh, POLL_MS);
+    setInterval(() => {
+      if (!document.hidden && (!$("#rector").hidden || rector.mode !== "off")) rector.refresh();
+    }, POLL_MS);
     setInterval(updateDisplay, 100);
     $("#loading").classList.add("done");
   } catch (error) {

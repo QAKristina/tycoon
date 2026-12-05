@@ -96,6 +96,7 @@ export class World {
     this.hover = null;
     this.selected = null;
     this.pulse = new Map(); // plot id -> time of last "built" animation
+    this.aiMarks = new Map(); // plot id -> {t, text}: what the AI Rector just did
     this.squash = 0;
     this.floaters = [];
     this.particles = [];
@@ -172,6 +173,13 @@ export class World {
         rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, t: 0,
       });
     }
+  }
+
+  /** Pulse a plot the AI Rector acted on (or suggests), with a small caption. */
+  highlight(id, text = "🤖 AI Rector", { follow = false } = {}) {
+    if (!this.plots.has(id)) return;
+    this.aiMarks.set(id, { t: this.time, text });
+    if (follow) this.centerOn(id);
   }
 
   celebrate(id, amount) {
@@ -529,7 +537,38 @@ export class World {
     for (const [, fn] of drawables) fn();
 
     this.#drawLabels();
+    this.#drawAiMarks();
     this.#drawEffects(dt);
+  }
+
+  #drawAiMarks() {
+    const { ctx } = this;
+    for (const [id, mark] of this.aiMarks) {
+      const age = this.time - mark.t;
+      if (age > 6) {
+        this.aiMarks.delete(id);
+        continue;
+      }
+      const p = this.plots.get(id);
+      const fade = Math.min(1, (6 - age) / 1.5);
+      const grow = (age * 1.6) % 1; // expanding ring, once per ~0.6 s
+      for (const [k, alpha] of [[grow, 1 - grow], [0, 1]]) {
+        const pad = 0.2 + k * 0.9;
+        ctx.globalAlpha = fade * alpha * (k === 0 ? 0.9 : 0.8);
+        ctx.strokeStyle = k === 0 ? "#b47cff" : "#e6d4ff";
+        ctx.lineWidth = k === 0 ? 4 : 3;
+        ctx.beginPath();
+        addPoly(ctx, [iso(p.x - pad, p.y - pad), iso(p.x + p.w + pad, p.y - pad),
+          iso(p.x + p.w + pad, p.y + p.d + pad), iso(p.x - pad, p.y + p.d + pad)]);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = fade;
+      const item = this.#item(id);
+      const top = iso(p.x + p.w / 2, p.y + p.d / 2, (item?.level ? this.#height(p) : 30) + 34);
+      const bob = Math.sin(this.time * 4) * 3;
+      drawPill(ctx, top[0], top[1] - 50 + bob, mark.text, { bg: "#6c3bd1", fg: "#fff", size: 13, border: "#e6d4ff" });
+      ctx.globalAlpha = 1;
+    }
   }
 
   #drawGround() {

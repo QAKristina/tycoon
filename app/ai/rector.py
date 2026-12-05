@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 
 from app.ai.observation import Observation, build_observation
@@ -16,6 +17,7 @@ class RectorTurn:
     observation: Observation
     guarded: GuardedDecision
     next_cost: float | None  # budget needed for the next not-yet-affordable purchase
+    think_ms: float = 0.0  # planner rollouts + language model, end to end
 
 
 class AIRector:
@@ -30,13 +32,15 @@ class AIRector:
         self.top_n = top_n
 
     def think(self, state: GameState, now: float) -> RectorTurn:
+        started = time.perf_counter()
         actions = self.engine.legal_actions(state, now, include_invalid=True)
         valid = [a for a in actions if a.valid]
         ranked = self.planner.rank(state, now, valid)
         observation = build_observation(self.engine, state, now, ranked, self.top_n)
         guarded = self.brain.decide(observation)
         waiting_for = [a.cost.budget for a in actions if a.blocked_by_cost and a.cost.budget]
-        return RectorTurn(observation, guarded, min(waiting_for, default=None))
+        think_ms = round((time.perf_counter() - started) * 1000, 1)
+        return RectorTurn(observation, guarded, min(waiting_for, default=None), think_ms)
 
 
 @dataclass(slots=True)

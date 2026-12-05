@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import math
+import threading
 from dataclasses import dataclass
 
 from app.domain.models import GameState
@@ -76,11 +77,19 @@ class RolloutPlanner:
             headless_balance(self.config.step, balance),
             SeededRandom(self.config.seed),
         )
+        # The rollout engine swaps its random source per rollout: one planning at a time.
+        self._lock = threading.Lock()
 
     # ------------------------------------------------------------------ public
 
     def rank(self, state: GameState, now: float, actions: list[LegalAction]) -> list[ScoredAction]:
         """Score candidate actions, best first. ``state`` must be synced to ``now``."""
+        with self._lock:
+            return self._rank(state, now, actions)
+
+    def _rank(
+        self, state: GameState, now: float, actions: list[LegalAction]
+    ) -> list[ScoredAction]:
         candidates = self.shortlist(actions)
         seeds = [self._seed(now, i) for i in range(self.config.rollouts)]
         baseline = [self._rollout(state, now, None, seed) for seed in seeds]

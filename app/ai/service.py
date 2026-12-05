@@ -198,7 +198,7 @@ class RectorService:
             target=action.target if action and action.kind not in ("event", "wait") else None,
             reasoning=decision.reasoning,
             expected_effect=decision.expected_effect,
-            latency_ms=guarded.latency_ms,
+            latency_ms=turn.think_ms,
             status=DecisionStatus.SUGGESTED,
             day=turn.observation.day,
             fallback_reason=guarded.fallback_reason,

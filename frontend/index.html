@@ -52,6 +52,7 @@
 
     <div class="hud-tr">
       <div class="round-row">
+        <button class="round sm ai-toggle" id="rector-btn" type="button" aria-label="AI Rector" data-tip="AI Rector: let an AI run the university">🤖</button>
         <button class="round sm" id="zoom-in" type="button" aria-label="Zoom in" data-tip="Zoom in">➕</button>
         <button class="round sm" id="zoom-out" type="button" aria-label="Zoom out" data-tip="Zoom out">➖</button>
         <button class="round sm" id="home-btn" type="button" aria-label="Back to the main hall" data-tip="Back to the main hall">🎯</button>
@@ -60,6 +61,25 @@
       <section class="effects-panel" id="effects-panel" hidden>
         <h2>Active effects</h2>
         <ul class="effects" id="effects"></ul>
+      </section>
+
+      <!-- AI Rector: an AI that reads the game state and makes decisions (js/rector.js). -->
+      <section class="rector" id="rector" aria-label="AI Rector" hidden>
+        <header class="rector-head">
+          <span class="rector-face" aria-hidden="true">🤖</span>
+          <span class="rector-title"><b>AI Rector</b><span class="brain" id="rector-brain">…</span></span>
+          <span class="thinking" id="rector-thinking" hidden>thinking…</span>
+          <button class="close-btn sm" id="rector-close" type="button" aria-label="Hide AI Rector">✕</button>
+        </header>
+        <div class="seg" role="group" aria-label="Who runs the university">
+          <button type="button" data-ai-mode="off">🧑 Human</button>
+          <button type="button" data-ai-mode="advisor">💡 Advisor</button>
+          <button type="button" data-ai-mode="autopilot">🚀 Autopilot</button>
+        </div>
+        <div class="suggestion" id="rector-suggestion" hidden></div>
+        <h3 class="diary-title">📔 Rector's Diary <button type="button" class="link-btn" data-ai-now>think now</button></h3>
+        <ol class="diary" id="rector-diary"></ol>
+        <p class="rector-foot">The AI decides. The engine owns the numbers.</p>
       </section>
     </div>
 

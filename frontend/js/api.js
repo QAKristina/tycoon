@@ -80,4 +80,26 @@ export class Api {
   leaderboard() {
     return this.#request("GET", "/api/leaderboard");
   }
+
+  // ---------------------------------------------------------------- AI Rector
+
+  rector() {
+    return this.#request("GET", "/api/ai");
+  }
+
+  setRectorMode(mode) {
+    return this.#request("PUT", "/api/ai/mode", { mode });
+  }
+
+  decideNow() {
+    return this.#request("POST", "/api/ai/decide");
+  }
+
+  acceptSuggestion(id) {
+    return this.#request("POST", `/api/ai/suggestions/${encodeURIComponent(id)}/accept`);
+  }
+
+  dismissSuggestion(id) {
+    return this.#request("POST", `/api/ai/suggestions/${encodeURIComponent(id)}/dismiss`);
+  }
 }
