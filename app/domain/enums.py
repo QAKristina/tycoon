@@ -24,7 +24,10 @@ class RankId(StrEnum):
 
     @property
     def order(self) -> int:
-        return list(RankId).index(self)
+        return _RANK_ORDER[self]
+
+
+_RANK_ORDER: dict[RankId, int] = {rank: i for i, rank in enumerate(RankId)}
 
 
 class EventStatus(StrEnum):

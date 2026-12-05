@@ -8,7 +8,7 @@ fixed (stored on the record) at the moment the event appears.
 
 from __future__ import annotations
 
-import uuid
+import hashlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
@@ -122,6 +122,15 @@ class EventRegistry:
         return (d for d in self if d.condition(state))
 
 
+def event_id(state: GameState) -> str:
+    """Deterministic, globally unique event id: hash of the player id and an event counter.
+
+    (A random ``uuid4`` would make two runs with the same seed differ.)
+    """
+    number = sum(state.stats.event_counts.values())
+    return hashlib.sha256(f"{state.player_id}:{number}".encode()).hexdigest()[:32]
+
+
 class EventEngine:
     """Spawns, resolves and expires random events for one game context."""
 
@@ -166,7 +175,7 @@ class EventEngine:
     def trigger(self, ctx: GameContext, definition: EventDefinition) -> EventRecord:
         state = ctx.state
         record = EventRecord(
-            id=uuid.uuid4().hex,
+            id=event_id(state),
             key=definition.key,
             title=definition.title,
             description=definition.description,

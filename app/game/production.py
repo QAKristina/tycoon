@@ -183,18 +183,28 @@ class ProductionCalculator:
         table.mul("click", rank.click_multiplier)
         return table
 
-    def sources(self, state: GameState, table: BonusTable) -> list[ProductionSource]:
+    def sources(
+        self,
+        state: GameState,
+        table: BonusTable,
+        owned: list[tuple[CatalogItem, int]] | None = None,
+    ) -> list[ProductionSource]:
         sources: list[ProductionSource] = [
             ItemSource(item, level, table)
-            for item, level in self.owned(state)
+            for item, level in (owned if owned is not None else self.owned(state))
             if not item.production.is_zero
         ]
         sources.append(StudentSource(state.wallet.students, self._balance))
         sources.append(RecruitmentSource(state.wallet.reputation, self._balance))
         return sources
 
-    def report(self, state: GameState, now: float) -> ProductionReport:
-        table = self.bonus_table(state)
+    def report(
+        self, state: GameState, now: float, table: BonusTable | None = None
+    ) -> ProductionReport:
+        """Production per second. ``table`` may be passed in when the caller knows the
+        permanent bonuses cannot have changed (the simulator reuses it for every slice)."""
+        table = table or self.bonus_table(state)
+        owned = list(self.owned(state))
         modifiers = state.active_modifiers(now)
         global_factor = {res: table.get(res) * table.get("all") for res in PRODUCED_RESOURCES} | {
             "attraction": table.get("attraction")
@@ -202,30 +212,34 @@ class ProductionCalculator:
 
         total = Rates()
         by_source: dict[str, Rates] = {}
-        for source in self.sources(state, table):
+        for source in self.sources(state, table, owned):
             raw = decorate(source, modifiers).rates()
             final = Rates(**{c: getattr(raw, c) * global_factor[c] for c in RATE_COMPONENTS})
             by_source[source.key] = final
             total = total + final
 
-        capacity = sum(item.capacity * level for item, level in self.owned(state))
+        capacity = sum(item.capacity * level for item, level in owned)
         capacity *= table.get("capacity")
         return ProductionReport(
             total=total,
             by_source=by_source,
             capacity=capacity,
-            click_value=self._click_value(state, table, modifiers, total),
+            click_value=self._click_value(owned, table, modifiers, total),
         )
 
     def rates(self, state: GameState, now: float) -> Rates:
         return self.report(state, now).total
 
     def _click_value(
-        self, state: GameState, table: BonusTable, modifiers: list[Modifier], total: Rates
+        self,
+        owned: list[tuple[CatalogItem, int]],
+        table: BonusTable,
+        modifiers: list[Modifier],
+        total: Rates,
     ) -> float:
         flat = self._balance.base_click + sum(
             item.click_power * level * table.get(f"item:{item.id}")
-            for item, level in self.owned(state)
+            for item, level in owned
             if item.click_power
         )
         value = flat * table.get("click")

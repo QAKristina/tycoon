@@ -61,9 +61,12 @@ class Simulator:
         breakpoints = [m.expires_at for m in state.modifiers]
         wallet = state.wallet
         before = (wallet.budget, wallet.knowledge, wallet.reputation, wallet.students)
+        # Items, rank and achievements cannot change while time passes, so the permanent
+        # bonus table is built once per call (a big speed-up for headless simulations).
+        table = self._calculator.bonus_table(state)
 
         for t0, t1 in time_slices(start, start + elapsed, step, breakpoints):
-            report = self._calculator.report(state, t0)
+            report = self._calculator.report(state, t0, table)
             dt = t1 - t0
             rates = report.total
             wallet.budget += max(0.0, rates.budget) * dt

@@ -13,9 +13,20 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.domain.enums import Topic
+from app.domain.errors import EventNotFound, GameError
 from app.domain.interfaces import RandomSource
 from app.domain.models import GameState
+from app.domain.values import Cost
 from app.game.achievements import ACHIEVEMENTS, AchievementRegistry, AchievementTracker
+from app.game.actions import (
+    EVENT,
+    VERBS,
+    WAIT,
+    LegalAction,
+    UnknownAction,
+    action_id_for,
+    parse_action,
+)
 from app.game.balance import Balance
 from app.game.builders import starting_university
 from app.game.catalog import Catalog
@@ -34,7 +45,7 @@ from app.game.production import ProductionCalculator
 from app.game.progression import ProgressionTracker
 from app.game.simulation import Simulator
 from app.game.snapshot import GameSnapshot, build_snapshot
-from app.game.validation import build_purchase_chain
+from app.game.validation import PurchaseRequest, build_purchase_chain
 
 OFFLINE_REPORT_THRESHOLD = 60.0  # seconds away before we show "while you were away..."
 
@@ -108,6 +119,82 @@ class GameEngine:
         self, state: GameState, event_id: str, choice_id: str, now: float
     ) -> ActionOutcome:
         return self._run(state, now, ResolveEventCommand(self.events, event_id, choice_id))
+
+    # ------------------------------------------------------------------ agent API
+    # Used by the AI Rector and the HPC bots. Everything goes through the same
+    # commands and validation chain as a human click in the browser.
+
+    def advance(self, state: GameState, seconds: float) -> GameContext:
+        """Let ``seconds`` of game time pass (production, events, promotions)."""
+        return self.sync(state, state.last_tick_at + max(0.0, seconds))
+
+    def legal_actions(
+        self, state: GameState, now: float, *, include_invalid: bool = False
+    ) -> list[LegalAction]:
+        """Every action with its price. Only valid ones unless ``include_invalid``.
+
+        Call ``sync`` first so that ``state`` is up to date with ``now``.
+        """
+        actions: list[LegalAction] = []
+        pending = state.pending_event
+        if pending is not None:
+            for option in pending.choices:
+                ok = state.wallet.can_afford(option.cost)
+                if not ok and not include_invalid:
+                    continue
+                actions.append(
+                    LegalAction(
+                        id=f"{EVENT}:{option.id}",
+                        kind=EVENT,
+                        target=option.id,
+                        label=f"{pending.title}: {option.label}",
+                        cost=option.cost,
+                        valid=ok,
+                        reason=None if ok else "Not enough budget for this response.",
+                    )
+                )
+        for item in self.catalog:
+            reason: str | None = None
+            request = PurchaseRequest(state, item, 1)
+            try:
+                self._purchase_chain.validate(request)
+            except GameError as exc:
+                reason = exc.message
+            if reason is not None and not include_invalid:
+                continue
+            verb = VERBS[item.category]
+            actions.append(
+                LegalAction(
+                    id=action_id_for(item.category, item.id),
+                    kind=verb,
+                    target=item.id,
+                    label=item.name,
+                    cost=request.cost,
+                    valid=reason is None,
+                    reason=reason,
+                )
+            )
+        actions.append(
+            LegalAction(WAIT, WAIT, None, "Wait and let the money roll in", Cost(), True)
+        )
+        return actions
+
+    def apply(self, state: GameState, action_id: str, now: float) -> ActionOutcome:
+        """Execute an action id (see ``app/game/actions.py``) through the normal commands."""
+        verb, target = parse_action(action_id)
+        if verb == WAIT or target is None:
+            return ActionOutcome(CommandResult("Waited."), self.sync(state, now).notifications)
+        if verb == EVENT:
+            ctx = self.sync(state, now)
+            pending = state.pending_event
+            if pending is None:
+                raise EventNotFound("There is no crisis waiting for an answer.")
+            result = ResolveEventCommand(self.events, pending.id, target).execute(ctx)
+            return ActionOutcome(result, ctx.notifications)
+        item = self.catalog.get(target)  # raises UnknownItem
+        if VERBS[item.category] != verb:
+            raise UnknownAction(f"'{verb}' does not apply to {item.name}.")
+        return self.purchase(state, item.id, 1, now)
 
     def _run(self, state: GameState, now: float, command: Command) -> ActionOutcome:
         ctx = self.sync(state, now)

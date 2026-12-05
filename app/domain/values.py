@@ -60,7 +60,7 @@ class Rates:
 
     @property
     def is_zero(self) -> bool:
-        return not any(getattr(self, f.name) for f in fields(self))
+        return not (self.budget or self.knowledge or self.reputation or self.attraction)
 
 
 RATE_COMPONENTS: tuple[str, ...] = ("budget", "knowledge", "reputation", "attraction")
