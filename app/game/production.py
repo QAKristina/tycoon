@@ -160,6 +160,10 @@ class ProductionCalculator:
         self._catalog = catalog
         self._balance = balance
 
+    @property
+    def balance(self) -> Balance:
+        return self._balance
+
     def owned(self, state: GameState) -> Iterator[tuple[CatalogItem, int]]:
         for item_id, level in state.items.items():
             if level > 0 and item_id in self._catalog:

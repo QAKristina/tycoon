@@ -36,6 +36,7 @@ class BalanceProfile:
 # --------------------------------------------------------------------------- v2 data
 
 V2_BALANCE: dict[str, Any] = {
+    "profile": "balance_v2",
     "tuition_per_student": 0.12,  # v1: 0.08 - students pay for the staff upkeep
     "happiness_enabled": True,
 }

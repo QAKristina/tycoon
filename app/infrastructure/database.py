@@ -5,7 +5,19 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import JSON, Engine, Float, ForeignKey, Integer, String, Text, create_engine, event
+from sqlalchemy import (
+    JSON,
+    Engine,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    create_engine,
+    event,
+    inspect,
+    text,
+)
 from sqlalchemy.orm import (
     DeclarativeBase,
     Mapped,
@@ -35,6 +47,8 @@ class PlayerRow(Base):
     click_tokens: Mapped[float] = mapped_column(Float, default=0.0)
     stats: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     version: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Save format: 1 = "count" era, 2 = level system. Added later, see ``init_db``.
+    save_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
     items: Mapped[list[ItemRow]] = relationship(cascade="all, delete-orphan", lazy="selectin")
     achievements: Mapped[list[AchievementRow]] = relationship(
@@ -178,6 +192,21 @@ def create_db_engine(url: str) -> Engine:
 
 def init_db(engine: Engine) -> None:
     Base.metadata.create_all(engine)
+    _add_missing_columns(engine)
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    """Tiny schema migration for databases created before a column existed.
+
+    ``create_all`` creates missing *tables* but never alters existing ones. Old saves
+    get ``save_version = 1`` and are upgraded by ``app/game/migrations.py`` on load.
+    """
+    columns = {c["name"] for c in inspect(engine).get_columns("players")}
+    if "save_version" not in columns:
+        with engine.begin() as connection:
+            connection.execute(
+                text("ALTER TABLE players ADD COLUMN save_version INTEGER NOT NULL DEFAULT 1")
+            )
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Any]:

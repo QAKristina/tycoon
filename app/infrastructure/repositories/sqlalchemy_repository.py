@@ -132,11 +132,13 @@ class SqlAlchemyGameRepository:
             stats=Stats(**stats_data),
             click_tokens=row.click_tokens,
             version=row.version,
+            save_version=row.save_version or 1,
         )
 
     @staticmethod
     def _copy_to_row(state: GameState, row: PlayerRow) -> None:
         row.university_name = state.university_name
+        row.save_version = state.save_version
         row.budget = state.wallet.budget
         row.knowledge = state.wallet.knowledge
         row.reputation = state.wallet.reputation

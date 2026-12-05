@@ -10,7 +10,6 @@ no database, no HTTP, which makes it trivial to unit test.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
 
 from app.domain.enums import Topic
 from app.domain.errors import EventNotFound, GameError, InsufficientResources
@@ -35,6 +34,7 @@ from app.game.commands import (
     Command,
     CommandResult,
     PurchaseCommand,
+    Quantity,
     ResolveEventCommand,
 )
 from app.game.context import GameContext, Notification
@@ -118,7 +118,7 @@ class GameEngine:
         return self._run(state, now, ClickCommand(self.calculator, self.bus, self.balance, count))
 
     def purchase(
-        self, state: GameState, item_id: str, quantity: int | Literal["max"], now: float
+        self, state: GameState, item_id: str, quantity: Quantity, now: float
     ) -> ActionOutcome:
         command = PurchaseCommand(self.catalog, self._purchase_chain, self.bus, item_id, quantity)
         return self._run(state, now, command)

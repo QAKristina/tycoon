@@ -13,14 +13,16 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Literal, TypeVar
+from typing import Any, TypeVar
 
 from app.domain.errors import DuplicateRequest, GameError, PlayerNotFound
 from app.domain.interfaces import Clock, UnitOfWork
 from app.domain.models import GameState, LeaderboardEntry, PlayerSettings
 from app.game.builders import demo_university
+from app.game.commands import Quantity
 from app.game.context import Notification
 from app.game.engine import ActionOutcome, GameEngine
+from app.game.migrations import migrate
 from app.game.snapshot import GameSnapshot
 
 Action = Callable[[GameState, float], ActionOutcome | list[Notification]]
@@ -88,7 +90,7 @@ class GameService:
         return self._execute(player_id, None, lambda s, now: self._engine.click(s, count, now))
 
     def purchase(
-        self, player_id: str, item_id: str, quantity: int | Literal["max"], request_id: str | None
+        self, player_id: str, item_id: str, quantity: Quantity, request_id: str | None
     ) -> ActionResponse:
         return self._execute(
             player_id, request_id, lambda s, now: self._engine.purchase(s, item_id, quantity, now)
@@ -216,6 +218,7 @@ class GameService:
             if request_id and uow.games.has_processed(player_id, request_id):
                 raise DuplicateRequest("This request was already processed.")
             now = self._game_now(uow, player_id, paused=state.pending_event is not None)
+            migrated = migrate(state, now)  # old saves: count era -> level system
             try:
                 outcome = action(state, now)
             except GameError:
@@ -230,9 +233,10 @@ class GameService:
             sped_up = uow.sessions.get_settings(player_id).speed != 1.0
             uow.commit()
 
+        notes = outcome.notifications if isinstance(outcome, ActionOutcome) else outcome
         if sped_up:  # a 100x demo is not "away for hours": skip the welcome-back toast
-            notes = outcome.notifications if isinstance(outcome, ActionOutcome) else outcome
             notes[:] = [n for n in notes if n.kind != "offline"]
+        notes[:0] = migrated
 
         if isinstance(outcome, ActionOutcome):
             snapshot = self._engine.snapshot(state, now, outcome.notifications)

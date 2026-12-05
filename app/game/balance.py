@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class Balance:
+    profile: str = "balance_v1"  # which balance profile these numbers belong to
     # Clicking "Approve Another Administrative Document"
     base_click: float = 1.0
     max_clicks_per_second: float = 20.0  # anti auto-clicker limit (token bucket refill)

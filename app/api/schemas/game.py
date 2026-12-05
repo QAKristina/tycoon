@@ -33,7 +33,9 @@ class ClickRequest(BaseModel):
 
 class PurchaseRequestBody(BaseModel):
     item_id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9_]+$")
-    quantity: int | Literal["max"] = Field(default=1, description="1-100 or 'max'.")
+    quantity: int | Literal["max", "milestone"] = Field(
+        default=1, description="Levels to add: 1-100, 'milestone' (to the next x2) or 'max'."
+    )
     request_id: str | None = Field(default=None, min_length=8, max_length=64)
 
 
@@ -76,6 +78,8 @@ class ItemStateOut(Schema):
     locked_reason: str | None
     production: RatesOut
     next_milestone: int | None
+    milestone_cost: CostOut | None = None
+    upkeep: float = 0.0
 
 
 class RankOut(Schema):
@@ -147,6 +151,9 @@ class GameStateOut(Schema):
     rates: RatesOut
     click_value: float
     capacity: float
+    happiness: float = 1.0
+    upkeep: float = 0.0
+    balance_profile: str = "balance_v1"
     rank: RankOut
     items: list[ItemStateOut]
     pending_event: EventOut | None

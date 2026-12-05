@@ -25,6 +25,7 @@ from app.game.production import ProductionCalculator
 from app.game.validation import MAX_QUANTITY_PER_PURCHASE, PurchaseRequest, PurchaseValidator
 
 MAX_CLICKS_PER_REQUEST = 200
+Quantity = int | Literal["max", "milestone"]  # levels to add in one purchase
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +87,7 @@ class PurchaseCommand(Command):
         chain: PurchaseValidator,
         bus: EventBus,
         item_id: str,
-        quantity: int | Literal["max"],
+        quantity: Quantity,
     ) -> None:
         self._catalog = catalog
         self._chain = chain
@@ -103,9 +104,13 @@ class PurchaseCommand(Command):
         self._request = request
 
     def _resolve_quantity(self, ctx: GameContext, item: CatalogItem) -> int:
+        owned = ctx.state.level(item.id)
+        if self._quantity == "milestone":
+            # Up to the next x2 milestone (the exact geometric sum is charged).
+            target = item.production_strategy.next_milestone(owned)
+            return max(1, (target or owned + 1) - owned)
         if self._quantity != "max":
             return self._quantity
-        owned = ctx.state.level(item.id)
         cap = MAX_QUANTITY_PER_PURCHASE
         if item.max_level is not None:
             cap = min(cap, max(0, item.max_level - owned))

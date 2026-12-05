@@ -119,6 +119,7 @@ class GameState:
     stats: Stats = field(default_factory=Stats)
     click_tokens: float = 0.0
     version: int = 0
+    save_version: int = 2  # 1 = saved before the level system (see app/game/migrations.py)
 
     def level(self, item_id: str) -> int:
         return self.items.get(item_id, 0)

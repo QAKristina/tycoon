@@ -33,6 +33,8 @@ class ItemView:
     locked_reason: str | None
     production: Rates
     next_milestone: int | None
+    milestone_cost: Cost | None = None  # exact price of all levels up to the next milestone
+    upkeep: float = 0.0  # €/s this item costs at its current level
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +74,9 @@ class GameSnapshot:
     rates: Rates
     click_value: float
     capacity: float
+    happiness: float
+    upkeep: float
+    balance_profile: str
     rank: RankView
     items: list[ItemView]
     pending_event: EventRecord | None
@@ -118,6 +123,9 @@ def build_snapshot(
         except GameError as exc:
             locked_reason = exc.message
         maxed = item.max_level is not None and level >= item.max_level
+        milestone = item.production_strategy.next_milestone(level)
+        if maxed or (item.max_level is not None and milestone and milestone > item.max_level):
+            milestone = None
         cost = item.cost_for(level, 1)
         affordable = locked_reason is None and state.wallet.can_afford(cost)
         max_affordable = 0
@@ -138,7 +146,9 @@ def build_snapshot(
                 unlocked=locked_reason is None or maxed,
                 locked_reason=locked_reason,
                 production=report.by_source.get(item.id, Rates()),
-                next_milestone=item.production_strategy.next_milestone(level),
+                next_milestone=milestone,
+                milestone_cost=item.cost_for(level, milestone - level) if milestone else None,
+                upkeep=item.upkeep * level,
             )
         )
 
@@ -157,6 +167,9 @@ def build_snapshot(
         rates=report.total,
         click_value=report.click_value,
         capacity=report.capacity,
+        happiness=report.happiness,
+        upkeep=report.upkeep,
+        balance_profile=calculator.balance.profile,
         rank=_rank_view(state, rank_state(state.rank)),
         items=items,
         pending_event=state.pending_event,
