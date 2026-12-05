@@ -11,9 +11,10 @@ const STATUS_ICON = {
   suggested: "💡",
   dismissed: "🙅",
   failed: "⛔",
+  saving: "🐷",
 };
 
-const KIND_ICON = { build: "🏗️", hire: "👩‍🏫", faculty: "🏛️", research: "🔬", event: "📢", wait: "⏳" };
+const KIND_ICON = { unlock: "🏗️", hire: "👩‍🏫", upgrade: "⬆️", resolve_event: "📢", wait: "⏳" };
 
 export class RectorPanel {
   constructor({ api, world, root, onChanged }) {

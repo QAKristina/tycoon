@@ -18,12 +18,10 @@ from app.ai.observation import build_observation
 from app.ai.planner import PlannerConfig, RolloutPlanner
 from app.ai.providers import GuardedRector, OllamaRector
 from app.domain.models import GameState
-from app.game.actions import EVENT, WAIT, LegalAction
+from app.game.actions import EVENT, PURCHASE_KINDS, WAIT, LegalAction
 from app.game.balance import Balance
 from app.game.catalog import Catalog
 from app.game.engine import GameEngine
-
-PURCHASE_KINDS = ("build", "hire", "faculty", "research")
 
 
 class Strategy(Protocol):
@@ -37,8 +35,9 @@ def _price(action: LegalAction) -> float:
     return action.cost.budget + action.cost.knowledge
 
 
-def _purchases(actions: list[LegalAction]) -> list[LegalAction]:
-    return [a for a in actions if a.kind in PURCHASE_KINDS]
+def _purchases(actions: list[LegalAction], single: bool = True) -> list[LegalAction]:
+    """Valid purchases; ``single`` keeps only one-level steps (no +10 / milestone bulk)."""
+    return [a for a in actions if a.kind in PURCHASE_KINDS and (a.levels == 1 or not single)]
 
 
 def _calm_answer(actions: list[LegalAction]) -> str | None:
@@ -102,9 +101,26 @@ class ResearchRush:
         if answer:
             return answer
         buys = _purchases(actions)
-        academic = [a for a in buys if a.kind in ("research", "faculty")]
+        academic = [a for a in buys if a.category in ("research", "faculty")]
         if academic:
             return max(academic, key=_price).id
+        return min(buys, key=_price).id if buys else WAIT
+
+
+class MilestoneChaser:
+    """Always pushes something to its next x2 milestone if it can; otherwise buys cheap."""
+
+    name = "milestone-chaser"
+
+    def choose(self, engine: GameEngine, state: GameState, now: float,
+               actions: list[LegalAction]) -> str:  # fmt: skip
+        answer = _calm_answer(actions)
+        if answer:
+            return answer
+        jumps = [a for a in _purchases(actions, single=False) if a.reaches_milestone]
+        if jumps:
+            return min(jumps, key=_price).id
+        buys = _purchases(actions)
         return min(buys, key=_price).id if buys else WAIT
 
 
@@ -154,6 +170,7 @@ STRATEGIES: tuple[str, ...] = (
     "greedy-cheapest",
     "coffee-first",
     "research-rush",
+    "milestone-chaser",
     "rollout-planner",
     "llm-rector",
 )
@@ -175,6 +192,7 @@ def make_strategy(
         "greedy-cheapest": GreedyCheapest,
         "coffee-first": CoffeeFirst,
         "research-rush": ResearchRush,
+        "milestone-chaser": MilestoneChaser,
         "rollout-planner": lambda: PlannerStrategy(seed, balance, catalog, planner),
         "llm-rector": lambda: LLMRectorStrategy(seed, balance, catalog, *llm),
     }

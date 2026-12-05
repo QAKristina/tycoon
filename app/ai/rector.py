@@ -25,7 +25,7 @@ class AIRector:
     """Observation -> planner -> provider. Works on a *copy* of the game state."""
 
     def __init__(
-        self, engine: GameEngine, planner: RolloutPlanner, brain: GuardedRector, top_n: int = 6
+        self, engine: GameEngine, planner: RolloutPlanner, brain: GuardedRector, top_n: int = 5
     ) -> None:
         self.engine = engine
         self.planner = planner

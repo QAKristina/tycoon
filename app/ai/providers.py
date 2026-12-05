@@ -24,20 +24,26 @@ from pydantic import ValidationError
 from app.ai.content import clean, invented_number, violation
 from app.ai.observation import Observation
 from app.ai.schemas import DECISION_JSON_SCHEMA, RectorDecision
-from app.ai.templates import diary_line, expected_effect
+from app.ai.templates import diary_line, expected_effect, template_key
 
-PROMPT_VERSION = "rector-v1.1"
+PROMPT_VERSION = "rector-v2"
 
 SYSTEM_PROMPT = """You are the AI Rector of a FICTIONAL university in a cheerful management game.
-You receive the game state as JSON. Choose exactly ONE action from "legal_actions" and
-copy its "id" exactly into "action_id". Prefer actions with a high "projected.score".
+You receive the game state as JSON (observation_version 2). Choose exactly ONE action from
+"legal_actions" and copy its "id" exactly into "action_id".
+How the game works: buildings, staff and faculties have LEVELS. "unlock:" builds or opens
+something (level 1), "hire:" hires a staff role, "upgrade:<id>:+<n>" adds n levels. At
+milestone levels (10, 25, 50, 100...) output doubles ("reaches_milestone": true). Staff
+cost an upkeep per second. An action with "time_to_afford_s" is not affordable yet:
+choosing it means saving up for it. Prefer a high "projected_10min.score".
 If "pending_choice" is not null, a crisis needs an answer: you MUST pick one of the
-"event:..." actions (they are the only ones listed then).
+"resolve_event:" actions (they are the only ones listed then).
 Write "reasoning" as one short, funny, kind diary entry (max 2 sentences, max 200
-characters) that starts with "Day <day>.". Write "expected_effect" in max 12 words.
+characters) that starts with "Day <day>." and may mention levels or milestones.
+Write "expected_effect" in max 12 words.
 Rules: everything is fictional. Never mention real people, real universities, countries,
-nationalities, religions or politics. No insults, no crude language. Do not invent numbers.
-Reply with JSON only."""
+nationalities, religions or politics. No insults, no crude language. Never write numbers
+or amounts of money except the day. Reply with JSON only."""
 
 
 class ProviderError(Exception):
@@ -65,16 +71,18 @@ class PlannerRector:
     def decide(self, observation: Observation) -> RectorDecision:
         if not observation.ranked:
             raise ProviderError("No legal actions.")
-        best = observation.ranked[0]
-        action = best.action
+        action = observation.ranked[0].action
         projected: dict[str, Any] = {}
         for entry in observation.payload["legal_actions"]:
             if entry["id"] == action.id:
-                projected = entry.get("projected", {})
+                projected = entry.get("projected_10min", {})
+        key = template_key(
+            action.kind, action.category, action.reaches_milestone, saving=not action.valid
+        )
         return RectorDecision(
             action_id=action.id,
-            reasoning=diary_line(action.kind, action.label, observation.day, observation.digest),
-            expected_effect=expected_effect(action.kind, projected),
+            reasoning=diary_line(key, action.label, observation.day, observation.digest),
+            expected_effect=expected_effect(key, projected),
         )
 
 

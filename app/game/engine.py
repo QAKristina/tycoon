@@ -19,16 +19,21 @@ from app.domain.values import Cost
 from app.game.achievements import ACHIEVEMENTS, AchievementRegistry, AchievementTracker
 from app.game.actions import (
     EVENT,
-    VERBS,
+    HIRE,
+    MAX_LEVELS_PER_ACTION,
+    UNLOCK,
+    UPGRADE,
     WAIT,
     LegalAction,
     UnknownAction,
-    action_id_for,
+    event_action,
+    first_level_action,
     parse_action,
+    upgrade_action,
 )
 from app.game.balance import Balance
 from app.game.builders import starting_university
-from app.game.catalog import Catalog
+from app.game.catalog import Catalog, CatalogItem
 from app.game.commands import (
     ClickCommand,
     Command,
@@ -140,11 +145,17 @@ class GameEngine:
         return self.sync(state, state.last_tick_at + max(0.0, seconds))
 
     def legal_actions(
-        self, state: GameState, now: float, *, include_invalid: bool = False
+        self,
+        state: GameState,
+        now: float,
+        *,
+        include_invalid: bool = False,
+        bulk: bool = True,
     ) -> list[LegalAction]:
-        """Every action with its price. Only valid ones unless ``include_invalid``.
+        """Every action with its exact price. Only valid ones unless ``include_invalid``.
 
-        Call ``sync`` first so that ``state`` is up to date with ``now``.
+        ``bulk`` adds the +10 and "+to next milestone" upgrades. Call ``sync`` first so
+        that ``state`` is up to date with ``now``.
         """
         actions: list[LegalAction] = []
         pending = state.pending_event
@@ -155,60 +166,92 @@ class GameEngine:
                     continue
                 actions.append(
                     LegalAction(
-                        id=f"{EVENT}:{option.id}",
+                        id=event_action(pending.id, option.id),
                         kind=EVENT,
                         target=option.id,
                         label=f"{pending.title}: {option.label}",
                         cost=option.cost,
                         valid=ok,
                         reason=None if ok else "Not enough budget for this response.",
+                        blocked_by_cost=not ok,
                     )
                 )
         for item in self.catalog:
+            for action in self._item_actions(state, item, bulk):
+                if action.valid or include_invalid:
+                    actions.append(action)
+        actions.append(LegalAction(WAIT, WAIT, None, "Wait and let money roll in", Cost(), True))
+        return actions
+
+    def _item_actions(self, state: GameState, item: CatalogItem, bulk: bool) -> list[LegalAction]:
+        level = state.level(item.id)
+        if level == 0:
+            plans = [(first_level_action(item.category, item.id), 1)]
+        else:
+            room = MAX_LEVELS_PER_ACTION if item.max_level is None else item.max_level - level
+            amounts = [1]
+            if bulk:
+                milestone = item.production_strategy.next_milestone(level)
+                amounts += [10, (milestone - level) if milestone else 0]
+            plans = [
+                (upgrade_action(item.id, n), n)
+                for n in sorted(set(amounts))
+                if 1 <= n <= max(1, room)
+            ]
+        out = []
+        for action_id, levels in plans:
+            request = PurchaseRequest(state, item, levels)
             reason: str | None = None
             blocked_by_cost = False
-            request = PurchaseRequest(state, item, 1)
             try:
                 self._purchase_chain.validate(request)
             except GameError as exc:
                 reason = exc.message
                 blocked_by_cost = isinstance(exc, InsufficientResources)
-            if reason is not None and not include_invalid:
-                continue
-            verb = VERBS[item.category]
-            actions.append(
+            after = level + levels
+            milestone = item.production_strategy.next_milestone(level)
+            out.append(
                 LegalAction(
-                    id=action_id_for(item.category, item.id),
-                    kind=verb,
+                    id=action_id,
+                    kind=action_id.split(":", 1)[0],
                     target=item.id,
-                    label=item.name,
+                    label=item.name if level == 0 else f"{item.name} to Lvl {after}",
                     cost=request.cost,
                     valid=reason is None,
                     reason=reason,
                     blocked_by_cost=blocked_by_cost,
+                    levels=levels,
+                    level_after=after,
+                    reaches_milestone=milestone is not None and after >= milestone,
+                    category=item.category.value,
                 )
             )
-        actions.append(
-            LegalAction(WAIT, WAIT, None, "Wait and let the money roll in", Cost(), True)
-        )
-        return actions
+        return out
 
     def apply(self, state: GameState, action_id: str, now: float) -> ActionOutcome:
         """Execute an action id (see ``app/game/actions.py``) through the normal commands."""
-        verb, target = parse_action(action_id)
-        if verb == WAIT or target is None:
+        action = parse_action(action_id)
+        if action.verb == WAIT or action.target is None:
             return ActionOutcome(CommandResult("Waited."), self.sync(state, now).notifications)
-        if verb == EVENT:
+        if action.verb == EVENT:
             ctx = self.sync(state, now)
             pending = state.pending_event
-            if pending is None:
-                raise EventNotFound("There is no crisis waiting for an answer.")
-            result = ResolveEventCommand(self.events, pending.id, target).execute(ctx)
+            if pending is None or pending.id != action.event_id:
+                raise EventNotFound("This crisis is already over (or never happened).")
+            result = ResolveEventCommand(self.events, pending.id, action.target).execute(ctx)
             return ActionOutcome(result, ctx.notifications)
-        item = self.catalog.get(target)  # raises UnknownItem
-        if VERBS[item.category] != verb:
-            raise UnknownAction(f"'{verb}' does not apply to {item.name}.")
-        return self.purchase(state, item.id, 1, now)
+        item = self.catalog.get(action.target)  # raises UnknownItem
+        level = state.level(item.id)
+        if action.verb == UPGRADE and level == 0:
+            raise UnknownAction(
+                f"{item.name} is not built yet: use '{first_level_action(item.category, item.id)}'."
+            )
+        if action.verb in (UNLOCK, HIRE):
+            if level > 0:
+                raise UnknownAction(f"{item.name} already exists: use 'upgrade:{item.id}:+1'.")
+            if action_id != first_level_action(item.category, item.id):
+                raise UnknownAction(f"'{action.verb}' does not apply to {item.name}.")
+        return self.purchase(state, item.id, action.levels, now)
 
     def _run(self, state: GameState, now: float, command: Command) -> ActionOutcome:
         ctx = self.sync(state, now)

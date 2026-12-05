@@ -160,7 +160,7 @@ def test_ai_rector_endpoints(client: TestClient, player: dict[str, str]) -> None
     diary = client.get("/api/ai", headers=player).json()["diary"]
     assert diary[0]["id"] == record.id
     assert diary[0]["reasoning"].startswith("Day ")
-    assert diary[0]["status"] in ("applied", "failed")
+    assert diary[0]["status"] in ("applied", "failed", "saving")
 
     assert client.post("/api/ai/decide", headers=player).status_code == 202
     missing = client.post("/api/ai/suggestions/" + "0" * 32 + "/accept", headers=player)
@@ -199,3 +199,36 @@ def test_system_status(client: TestClient) -> None:
     assert report["ai_provider"] == "planner"
     assert report["ollama"] == {"configured": False}
     assert "scaling" in report["hpc_results"]
+
+
+def test_level_purchases_bulk_milestone_and_idempotency(
+    client: TestClient, player: dict[str, str]
+) -> None:
+    for _ in range(20):  # earn some money (rate limited, so in small batches)
+        client.post("/api/game/click", json={"count": 2}, headers=player)
+    state = client.get("/api/game", headers=player).json()
+    classroom = next(i for i in state["items"] if i["id"] == "small_classroom")
+    assert classroom["level"] == 1 and classroom["next_milestone"] == 10
+    assert classroom["milestone_cost"]["budget"] > classroom["next_cost"]["budget"]
+
+    body = {"item_id": "small_classroom", "quantity": 1, "request_id": "a" * 32}
+    first = client.post("/api/game/purchase", json=body, headers=player)
+    assert first.status_code == 200
+    again = client.post("/api/game/purchase", json=body, headers=player)
+    assert again.status_code == 409  # same idempotency key: refused, nothing bought twice
+    after = client.get("/api/game", headers=player).json()
+    assert next(i for i in after["items"] if i["id"] == "small_classroom")["level"] == 2
+
+    unknown = client.post(
+        "/api/game/purchase",
+        json={"item_id": "small_classroom", "quantity": "lots"},
+        headers=player,
+    )
+    assert unknown.status_code == 422
+    broke = client.post(
+        "/api/game/purchase",
+        json={"item_id": "small_classroom", "quantity": "milestone"},
+        headers=player,
+    )
+    assert broke.status_code == 400  # 8 levels to the milestone: not affordable yet
+    assert after["happiness"] == 1.0 and after["balance_profile"] == "balance_v1"

@@ -10,14 +10,16 @@ from luck. All numbers shown to a language model come from here.
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import math
 import threading
 from dataclasses import dataclass
 
 from app.domain.errors import GameError
-from app.domain.models import GameState
-from app.game.actions import EVENT, WAIT, LegalAction
+from app.domain.models import GameState, Wallet
+from app.domain.values import Cost, Rates
+from app.game.actions import EVENT, PURCHASE_KINDS, WAIT, LegalAction
 from app.game.balance import Balance
 from app.game.catalog import Catalog
 from app.game.engine import GameEngine
@@ -34,6 +36,7 @@ class PlannerConfig:
     rollouts: int = 4  # random futures per candidate
     shortlist: int = 8  # how many purchases are simulated (plus event answers and wait)
     base_policy_buys: int = 3  # purchases per rollout step by the greedy base policy
+    save_goals: int = 2  # "save up for X" options considered (X affordable within horizon/2)
     seed: int = 1234
     # Weighted objective
     w_rank: float = 10.0  # one whole rank = 10 points
@@ -105,8 +108,28 @@ class RolloutPlanner:
             idle = action.id == WAIT
             results = [self._rollout(state, now, first, seed, idle_first=idle) for seed in seeds]
             scored.append(self._score(action, _mean_outcome(results), base))
+        # "Save up for X": wait (buy nothing) until X is affordable, then buy it.
+        for goal in self.save_goals(state, now, actions):
+            results = [self._rollout(state, now, None, seed, goal=goal.id) for seed in seeds]
+            scored.append(self._score(goal, _mean_outcome(results), base))
         scored.sort(key=lambda s: s.score, reverse=True)
         return scored
+
+    def save_goals(
+        self, state: GameState, now: float, actions: list[LegalAction]
+    ) -> list[LegalAction]:
+        """Unaffordable purchases that become affordable within the horizon (cheapest first)."""
+        rates = self._engine.calculator.rates(state, now)
+        goals = [
+            a
+            for a in actions
+            if a.blocked_by_cost
+            and a.kind in PURCHASE_KINDS
+            and (t := time_to_afford(a.cost, state.wallet, rates)) is not None
+            and t <= self.config.horizon / 2
+        ]
+        goals.sort(key=lambda a: a.cost.budget + a.cost.knowledge)
+        return goals[: self.config.save_goals]
 
     @staticmethod
     def _score(action: LegalAction, mean: Outcome, base: Outcome) -> ScoredAction:
@@ -120,16 +143,18 @@ class RolloutPlanner:
         )
 
     def shortlist(self, actions: list[LegalAction]) -> list[LegalAction]:
-        """Event answers, wait, the biggest affordable investments and the two cheapest."""
+        """Event answers, wait, the biggest affordable investments, the two cheapest and
+        up to two upgrades that reach a x2 milestone."""
         valid = [a for a in actions if a.valid]
         fixed = [a for a in valid if a.kind in (EVENT, WAIT)]
         buys = sorted(
-            (a for a in valid if a.kind not in (EVENT, WAIT)),
+            (a for a in valid if a.kind in PURCHASE_KINDS),
             key=lambda a: a.cost.budget + a.cost.knowledge,
         )
         if len(buys) > self.config.shortlist:
             big = buys[-(self.config.shortlist - 2) :]
-            buys = buys[:2] + big
+            milestones = [a for a in buys if a.reaches_milestone and a not in big][-2:]
+            buys = list(dict.fromkeys([*buys[:2], *milestones, *big]))
         return fixed + buys
 
     def value(self, state: GameState, now: float) -> Outcome:
@@ -163,6 +188,7 @@ class RolloutPlanner:
         seed: int,
         *,
         idle_first: bool = False,
+        goal: str | None = None,
     ) -> Outcome:
         """Copy the state, take the action, then play ``horizon`` seconds with the base policy.
 
@@ -182,6 +208,11 @@ class RolloutPlanner:
         while t < end:
             t = min(end, t + self.config.step)
             engine.sync(sim, t)
+            if goal is not None:  # saving up: buy nothing else until the goal is bought
+                with contextlib.suppress(GameError):
+                    engine.apply(sim, goal, t)
+                    goal = None
+                continue
             if idle_first:
                 idle_first = False
                 continue
@@ -192,7 +223,8 @@ class RolloutPlanner:
         """What happens after the first action: a simple greedy player buys the cheapest
         things (a "rollout algorithm" can only improve on its base policy)."""
         for _ in range(self.config.base_policy_buys):
-            buys = [a for a in self._engine.legal_actions(sim, now) if a.kind not in (EVENT, WAIT)]
+            actions = self._engine.legal_actions(sim, now, bulk=False)
+            buys = [a for a in actions if a.kind in PURCHASE_KINDS]
             if not buys:
                 return
             cheapest = min(buys, key=lambda a: a.cost.budget + a.cost.knowledge)
@@ -211,3 +243,19 @@ def _mean_outcome(results: list[Outcome]) -> Outcome:
         knowledge_rate=sum(r.knowledge_rate for r in results) / n,
         rank_progress=sum(r.rank_progress for r in results) / n,
     )
+
+
+def time_to_afford(cost: Cost, wallet: Wallet, rates: Rates) -> float | None:
+    """Seconds until ``cost`` is affordable at the current income (None = never)."""
+    waits = []
+    for need, have, rate in (
+        (cost.budget, wallet.budget, rates.budget),
+        (cost.knowledge, wallet.knowledge, rates.knowledge),
+    ):
+        missing = need - have
+        if missing <= 0:
+            continue
+        if rate <= 0:
+            return None
+        waits.append(missing / rate)
+    return max(waits, default=0.0)

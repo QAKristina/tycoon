@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import threading
 from typing import Any
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from app.ai.content import clean, violation
-from app.ai.observation import Observation, build_observation
+from app.ai.observation import Observation, build_observation, validate_observation
 from app.ai.planner import PlannerConfig, RolloutPlanner
 from app.ai.providers import (
     GuardedRector,
@@ -87,17 +89,50 @@ def test_shortlist_keeps_wait_events_and_both_ends_of_the_price_range(engine: Ga
     actions = engine.legal_actions(state, 1.0)
     short = RolloutPlanner(PlannerConfig(shortlist=5)).shortlist(actions)
     buys = [a for a in short if a.kind not in ("wait", "event")]
-    assert len(buys) == 5
+    assert 5 <= len(buys) <= 7  # 2 cheapest + 3 biggest + up to 2 milestone upgrades
     assert any(a.id == "wait" for a in short)
 
 
-def test_observation_is_compact_and_lists_only_legal_actions(obs: Observation) -> None:
+def test_observation_v2_is_valid_compact_and_lists_only_legal_actions(
+    obs: Observation, engine: GameEngine
+) -> None:
     payload = obs.payload
-    assert payload["rank"] == "Student Representative"
-    assert 2 <= len(payload["legal_actions"]) <= 8
+    model = validate_observation(payload)  # Pydantic: the contract holds
+    assert model.observation_version == 2
+    assert payload["rank"]["current"] == "Student Representative"
+    assert payload["resources"]["student_capacity"] > 0
+    assert {b["id"] for b in payload["buildings"]} == {"small_classroom"}
+    assert payload["staff"][0]["id"] == "lecturer" and payload["staff"][0]["level"] == 1
+    assert 2 <= len(payload["legal_actions"]) <= 9
     assert "wait" in obs.legal_ids
-    assert len(obs.text) < 2_500  # roughly 300-600 tokens
     assert all(a["id"] in obs.legal_ids for a in payload["legal_actions"])
+    assert len(obs.text) < 3_200  # token budget: roughly 400-800 tokens
+    # Every listed action that is affordable really works in the engine.
+    state = rich_state(engine)
+    for scored in obs.ranked:
+        if scored.action.valid:
+            engine.apply(copy.deepcopy(state), scored.action.id, 1.0)
+
+
+def test_old_or_unknown_observation_versions_fail_loudly(obs: Observation) -> None:
+    with pytest.raises(ValidationError):
+        validate_observation({**obs.payload, "observation_version": 1})
+    with pytest.raises(ValidationError):
+        validate_observation({**obs.payload, "surprise": True})
+
+
+def test_busy_campus_observation_stays_within_budget() -> None:
+    from app.game.builders import demo_university  # noqa: PLC0415
+
+    engine = create_engine(seed=3)
+    state = demo_university("b" * 32, 0.0)
+    engine.sync(state, 1.0)
+    ranked = RolloutPlanner(FAST).rank(
+        state, 1.0, engine.legal_actions(state, 1.0, include_invalid=True)
+    )
+    observation = build_observation(engine, state, 1.0, ranked)
+    validate_observation(observation.payload)
+    assert len(observation.text) < 3_500, len(observation.text)  # ~850 tokens on a busy campus
 
 
 # --------------------------------------------------------------------------- providers
@@ -409,5 +444,5 @@ def test_a_pending_crisis_is_always_answered_by_the_rector(engine: GameEngine) -
     assert state.pending_event is not None
     rector = AIRector(engine, RolloutPlanner(FAST), GuardedRector(None))
     turn = rector.think(state, 2.0)
-    assert turn.guarded.decision.action_id.startswith("event:")
-    assert all(a.startswith("event:") for a in turn.observation.legal_ids)
+    assert turn.guarded.decision.action_id.startswith("resolve_event:")
+    assert all(a.startswith("resolve_event:") for a in turn.observation.legal_ids)

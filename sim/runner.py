@@ -15,7 +15,7 @@ from typing import Any
 
 from app.domain.enums import RankId
 from app.domain.errors import GameError
-from app.game.actions import WAIT
+from app.game.actions import PURCHASE_KINDS, WAIT
 from app.game.balance import Balance
 from app.game.catalog import Catalog
 from app.game.catalog_data import ALL_ITEMS
@@ -23,7 +23,7 @@ from app.game.engine import GameEngine
 from app.game.profiles import DEFAULT_PROFILE, _v2_specs, get_profile
 from app.game.progression import rank_state
 from app.game.rng import SeededRandom
-from sim.strategies import PURCHASE_KINDS, SIM_PLANNER, LLMRectorStrategy, make_strategy
+from sim.strategies import SIM_PLANNER, LLMRectorStrategy, make_strategy
 
 RANK_KEYS: tuple[str, ...] = tuple(r.value for r in RankId)
 CURVE_EVERY = 600.0  # sample the resource curves every 10 game-minutes
@@ -146,8 +146,8 @@ def run_game(spec: RunSpec) -> RunResult:  # noqa: PLR0912, PLR0915 - one readab
             choice = strategy.choose(engine, state, now, actions)
             decision_seconds += time.perf_counter() - t0
             decisions += 1
-            if choice == WAIT:
-                break
+            if choice == WAIT or choice not in {a.id for a in actions}:
+                break  # waiting, or saving up for something not affordable yet
             before = state.wallet.budget + state.wallet.knowledge
             with contextlib.suppress(GameError):
                 engine.apply(state, choice, now)

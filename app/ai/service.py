@@ -20,6 +20,7 @@ from app.domain.enums import AiMode, DecisionStatus
 from app.domain.errors import GameError
 from app.domain.interfaces import Clock, UnitOfWork
 from app.domain.models import DecisionRecord, GameState, PlayerSettings
+from app.game.actions import PURCHASE_KINDS
 from app.game.services import ActionResponse, GameService
 
 log = logging.getLogger("tycoon.ai")
@@ -170,6 +171,10 @@ class RectorService:
         if mode is AiMode.ADVISOR:
             self._dismiss_open(player_id, "Superseded by a fresher idea.")
             record.status = DecisionStatus.SUGGESTED
+        elif (scored := turn.observation.scored(record.action_id)) and not scored.action.valid:
+            # A "save up" option: buy nothing now, the cadence re-plans when it is affordable.
+            record.status = DecisionStatus.SAVING
+            record.result = "Saving up for it."
         else:
             try:
                 response = self._games.apply_action(player_id, record.action_id, record.id)
@@ -202,7 +207,7 @@ class RectorService:
             observation_hash=turn.observation.digest,
             action_id=decision.action_id,
             action_label=action.label if action else decision.action_id,
-            target=action.target if action and action.kind not in ("event", "wait") else None,
+            target=action.target if action and action.kind in PURCHASE_KINDS else None,
             reasoning=decision.reasoning,
             expected_effect=decision.expected_effect,
             latency_ms=turn.think_ms,

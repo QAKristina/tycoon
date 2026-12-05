@@ -65,3 +65,4 @@ class DecisionStatus(StrEnum):
     ACCEPTED = "accepted"  # suggested, then accepted by the human and executed
     DISMISSED = "dismissed"  # suggested, the human said no (or it went stale)
     FAILED = "failed"  # the engine refused the action (e.g. prices changed)
+    SAVING = "saving"  # the Rector chose to save up for something not affordable yet
