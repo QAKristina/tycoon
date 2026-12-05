@@ -21,7 +21,7 @@ def db_url(tmp_path: Path) -> str:
 
 @pytest.fixture
 def service(db_url: str) -> GameService:
-    svc, _ = build_service(Settings(database_url=db_url))
+    svc, _ = build_service(Settings(_env_file=None, database_url=db_url))
     svc.engine.events._rng = FakeRandom(pick="printer_jam")  # deterministic event
     return svc
 

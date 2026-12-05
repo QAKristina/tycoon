@@ -184,6 +184,16 @@ def test_offensive_text_is_rejected(obs: Observation) -> None:
     assert "content rule" in (guarded.fallback_reason or "")
 
 
+def test_invented_numbers_are_rejected(obs: Observation) -> None:
+    llm = ScriptedProvider(
+        {"action_id": "wait", "reasoning": "Day 3. We need $14,233,581, please!"},
+        {"action_id": "wait", "reasoning": "Day 3. Patience pays off."},
+    )
+    guarded = GuardedRector(llm).decide(obs)
+    assert guarded.provider == "fake-llm" and llm.calls == 2
+    assert guarded.decision.reasoning == "Day 3. Patience pays off."
+
+
 def test_timeout_falls_back_and_trips_the_circuit_breaker(obs: Observation) -> None:
     hang = threading.Event()
     llm = ScriptedProvider(hang)

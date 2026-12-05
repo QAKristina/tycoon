@@ -128,7 +128,10 @@ def run_game(spec: RunSpec) -> RunResult:  # noqa: PLR0912, PLR0915 - one readab
             clicks -= 200
 
         affordable = False
-        for _ in range(spec.actions_per_step):
+        # A language model needs seconds per answer: like in the live game it decides
+        # once per decision point instead of up to ``actions_per_step`` times.
+        limit = 1 if isinstance(strategy, LLMRectorStrategy) else spec.actions_per_step
+        for _ in range(limit):
             actions = engine.legal_actions(state, now)
             affordable = affordable or any(a.kind in PURCHASE_KINDS for a in actions)
             t0 = time.perf_counter()

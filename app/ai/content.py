@@ -33,6 +33,8 @@ _STEMS = "|".join(re.escape(stem) for stem in BLOCKED_STEMS)
 _WORDS = "|".join(re.escape(word) for word in BLOCKED_WORDS)
 _BLOCKED = re.compile(rf"\b(?:{_STEMS}|(?:{_WORDS})\b)", re.IGNORECASE)
 _SPACES = re.compile(r"\s+")
+_DAY_PREFIX = re.compile(r"^\s*day\s+\d+\s*[.:,!-]?", re.IGNORECASE)
+_NUMBER = re.compile(r"[$€£]|\d[\d,.]{2,}")  # money signs or numbers with 3+ characters
 
 
 def clean(text: str, limit: int = MAX_REASONING) -> str:
@@ -47,4 +49,10 @@ def clean(text: str, limit: int = MAX_REASONING) -> str:
 def violation(text: str) -> str | None:
     """Return the offending fragment, or None if the text is acceptable."""
     match = _BLOCKED.search(text)
+    return match.group(0) if match else None
+
+
+def invented_number(text: str) -> str | None:
+    """The engine owns the numbers: reasoning may not quote amounts (except "Day 12.")."""
+    match = _NUMBER.search(_DAY_PREFIX.sub("", text, count=1))
     return match.group(0) if match else None

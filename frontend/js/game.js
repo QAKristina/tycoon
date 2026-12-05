@@ -410,6 +410,7 @@ function bindEvents() {
 // ------------------------------------------------------------------ forum demo mode
 
 async function resetDemo() {
+  if (rector.mode !== "off") await api.setRectorMode("off").catch(() => {}); // stop the old save's AI
   const state = await api.createDemo();
   game.hiddenEventId = null;
   rector.seen.clear();

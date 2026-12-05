@@ -13,7 +13,10 @@ from app.main import create_app
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(
-        database_url=f"sqlite:///{tmp_path / 'test.db'}", random_seed=42, ai_background=False
+        _env_file=None,  # never read the developer's .env in tests
+        database_url=f"sqlite:///{tmp_path / 'test.db'}",
+        random_seed=42,
+        ai_background=False,
     )
 
 

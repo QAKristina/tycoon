@@ -21,7 +21,7 @@ from typing import Any, Protocol
 import httpx
 from pydantic import ValidationError
 
-from app.ai.content import clean, violation
+from app.ai.content import clean, invented_number, violation
 from app.ai.observation import Observation
 from app.ai.schemas import DECISION_JSON_SCHEMA, RectorDecision
 from app.ai.templates import diary_line, expected_effect
@@ -238,6 +238,9 @@ class GuardedRector:
         bad = violation(decision.reasoning) or violation(decision.expected_effect)
         if bad:
             return f"content rule: '{bad}'"
+        number = invented_number(decision.reasoning)
+        if number:
+            return f"invented a number: '{number}'"
         return None
 
     def _trip(self, reason: str) -> None:
