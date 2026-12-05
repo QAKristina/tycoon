@@ -99,6 +99,20 @@ export class Api {
     return this.#request("POST", `/api/ai/suggestions/${encodeURIComponent(id)}/accept`);
   }
 
+  // ---------------------------------------------------------------- HPC Lab
+
+  hpcResults() {
+    return this.#request("GET", "/api/hpc/results");
+  }
+
+  startMiniSim(seeds = 50) {
+    return this.#request("POST", "/api/hpc/minisim", { seeds });
+  }
+
+  miniSim() {
+    return this.#request("GET", "/api/hpc/minisim");
+  }
+
   dismissSuggestion(id) {
     return this.#request("POST", `/api/ai/suggestions/${encodeURIComponent(id)}/dismiss`);
   }

@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.ai.runner import RectorRunner
-from app.api.routes import ai, game, meta
+from app.api.routes import ai, game, hpc, meta
 from app.core.config import Settings, get_settings
 from app.core.dependencies import build_container
 from app.domain.errors import GameError
@@ -66,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(meta.router)
     app.include_router(game.router)
     app.include_router(ai.router)
+    app.include_router(hpc.router)
     if FRONTEND_DIR.is_dir():
         app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
     return app

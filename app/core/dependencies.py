@@ -22,6 +22,7 @@ from app.game.catalog import Catalog
 from app.game.catalog_data import ALL_ITEMS
 from app.game.engine import GameEngine
 from app.game.services import GameService
+from app.hpc.lab import HpcLab
 from app.infrastructure.database import create_db_engine, create_session_factory, init_db
 from app.infrastructure.system import PythonRandom, SystemClock
 from app.infrastructure.unit_of_work import SqlAlchemyUnitOfWork
@@ -34,6 +35,7 @@ class Container:
     games: GameService
     rector: RectorService
     ollama: OllamaRector | None
+    hpc: HpcLab
 
 
 def build_engine(settings: Settings) -> GameEngine:
@@ -72,7 +74,7 @@ def build_container(settings: Settings) -> Container:
         DecisionCadence(settings.ai_interval),
         clock,
     )
-    return Container(settings, db_engine, games, rector, ollama)
+    return Container(settings, db_engine, games, rector, ollama, HpcLab())
 
 
 def build_service(settings: Settings) -> tuple[GameService, Engine]:

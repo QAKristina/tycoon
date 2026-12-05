@@ -4,6 +4,7 @@
 // numbers for smooth display (value + rate * elapsed); every real change goes through the API.
 
 import { Api, ApiError } from "./api.js";
+import { HpcLab } from "./hpclab.js";
 import { RectorPanel } from "./rector.js";
 import * as ui from "./ui.js";
 import { World } from "./world.js";
@@ -19,9 +20,11 @@ const TAB_INTROS = {
   research: "One-time academic and technological breakthroughs. Each branch unlocks step by step.",
   events: "Random university events and how you handled them. Ignored crises resolve themselves - usually badly.",
   achievements: "Every achievement adds +1% to all production. Climb the career ladder all the way to Emperor.",
+  hpc: "The game is a digital twin of a (fictional) university. Here we play thousands of its futures in parallel to compare decision-makers and balance the economy.",
 };
 
 const api = new Api();
+const hpcLab = new HpcLab(api);
 const game = {
   state: null,
   catalog: null,
@@ -121,6 +124,12 @@ function renderTab() {
   content.classList.toggle("fresh", game.freshTab);
   game.freshTab = false;
 
+  if (game.tab === "hpc") {
+    if (content.dataset.tab !== "hpc") hpcLab.render(content); // static results: render once
+    content.dataset.tab = "hpc";
+    return;
+  }
+  content.dataset.tab = game.tab;
   if (shopTab) ui.renderShop(content, game.tab, s, game.catalog, game.tab === "research" ? "1" : game.buyMode);
   else if (game.tab === "events") ui.renderEvents(content, s);
   else ui.renderAchievements(content, s, game.catalog, game.leaderboard);

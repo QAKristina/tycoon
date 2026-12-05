@@ -164,3 +164,11 @@ def test_ai_rector_endpoints(client: TestClient, player: dict[str, str]) -> None
     assert missing.status_code == 404
     bad_mode = client.put("/api/ai/mode", json={"mode": "skynet"}, headers=player)
     assert bad_mode.status_code == 422
+
+
+def test_hpc_lab_results_and_minisim(client: TestClient) -> None:
+    results = client.get("/api/hpc/results").json()
+    assert {"rector_comparison", "balance_sweep", "scaling"} <= set(results)
+    assert results["scaling"]["environment"]["measured_on"] == "local-machine"
+    assert client.post("/api/hpc/minisim", json={"seeds": 1000}).status_code == 422
+    assert client.get("/api/hpc/minisim").json()["total"] == 0
