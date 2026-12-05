@@ -20,7 +20,7 @@ from app.game.balance import Balance
 from app.game.catalog import Catalog
 from app.game.catalog_data import ALL_ITEMS
 from app.game.engine import GameEngine
-from app.game.factory import default_catalog
+from app.game.profiles import DEFAULT_PROFILE, _v2_specs, get_profile
 from app.game.progression import rank_state
 from app.game.rng import SeededRandom
 from sim.strategies import PURCHASE_KINDS, SIM_PLANNER, LLMRectorStrategy, make_strategy
@@ -34,17 +34,19 @@ class BalanceSet:
     """A named variant of the economy: global ``Balance`` overrides and per-item multipliers."""
 
     name: str = "current"
+    profile: str = DEFAULT_PROFILE  # base economy the overrides apply to
     balance: tuple[tuple[str, float], ...] = ()
     cost_mult: tuple[tuple[str, float], ...] = ()  # item id -> base cost multiplier
     production_mult: tuple[tuple[str, float], ...] = ()  # item id -> production multiplier
 
     def build(self) -> tuple[Balance, Catalog]:
+        base = get_profile(self.profile)
         overrides: dict[str, Any] = dict(self.balance)
-        balance = replace(Balance(), **overrides)
+        balance = replace(base.balance, **overrides)
         if not self.cost_mult and not self.production_mult:
-            return balance, default_catalog()
+            return balance, base.catalog
         costs, prods = dict(self.cost_mult), dict(self.production_mult)
-        specs = copy.deepcopy(ALL_ITEMS)
+        specs = copy.deepcopy(ALL_ITEMS if self.profile == "balance_v1" else _v2_specs())
         for spec in specs:
             item_id = spec["id"]
             if item_id in costs:
@@ -89,10 +91,10 @@ class RunResult:
     decision_ms_mean: float
     fallbacks: int
     final: dict[str, float]
-    curve: list[list[float]]
+    curve: list[list[float]]  # [minute, €/s, KP/s, reputation, students]
     first_purchase_s: float | None = None
     first_faculty_s: float | None = None
-    spend: dict[str, float] = field(default_factory=dict)  # € + KP spent per item  # [minute, €/s, KP/s, reputation, students]
+    spend: dict[str, float] = field(default_factory=dict)  # € + KP spent per item
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -156,7 +158,8 @@ def run_game(spec: RunSpec) -> RunResult:  # noqa: PLR0912, PLR0915 - one readab
                     spent = max(0.0, before - state.wallet.budget - state.wallet.knowledge)
                     spend[item_id] = spend.get(item_id, 0.0) + spent
                     first_purchase = now if first_purchase is None else first_purchase
-                    if first_faculty is None and engine.catalog.get(item_id).category.value == "faculty":
+                    category = engine.catalog.get(item_id).category.value
+                    if first_faculty is None and category == "faculty":
                         first_faculty = now
 
         # Stall tracking: long stretches with nothing to buy are "dead zones".

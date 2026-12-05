@@ -73,6 +73,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+markers = ["balance_v1: pins the original economy (must keep passing on the balance_v1 profile)"]
 
 [tool.coverage.run]
 source = ["app"]

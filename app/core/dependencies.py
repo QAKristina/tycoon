@@ -18,8 +18,6 @@ from app.ai.providers import GuardedRector, OllamaRector, RectorProvider
 from app.ai.rector import AIRector, DecisionCadence
 from app.ai.service import RectorService
 from app.core.config import Settings
-from app.game.catalog import Catalog
-from app.game.catalog_data import ALL_ITEMS
 from app.game.engine import GameEngine
 from app.game.services import GameService
 from app.hpc.lab import HpcLab
@@ -39,7 +37,7 @@ class Container:
 
 
 def build_engine(settings: Settings) -> GameEngine:
-    catalog = Catalog.from_specs(ALL_ITEMS)
+    catalog = settings.profile().catalog
     return GameEngine(catalog, settings.balance(), PythonRandom(settings.random_seed))
 
 

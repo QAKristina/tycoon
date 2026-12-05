@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.game.balance import Balance
+from app.game.profiles import DEFAULT_PROFILE, BalanceProfile, get_profile
 
 
 class Settings(BaseSettings):
@@ -23,6 +24,8 @@ class Settings(BaseSettings):
     event_max_interval: float = Field(default=110.0, gt=0)
     max_clicks_per_second: float = Field(default=20.0, gt=0, le=100)
     random_seed: int | None = None
+    # Economy: "balance_v1" (original numbers) or "balance_v2" (levels, upkeep, happiness).
+    balance_profile: Literal["balance_v1", "balance_v2"] = DEFAULT_PROFILE  # type: ignore[assignment]
 
     # AI Rector. "planner" works offline with zero cost; "ollama" uses a local model
     # and falls back to the planner automatically when Ollama is down or slow.
@@ -43,9 +46,13 @@ class Settings(BaseSettings):
             raise ValueError("event_max_interval must be >= event_min_interval")
         return self
 
+    def profile(self) -> BalanceProfile:
+        return get_profile(self.balance_profile)
+
     def balance(self) -> Balance:
+        """The profile's economy plus the operational settings from the environment."""
         return replace(
-            Balance(),
+            self.profile().balance,
             offline_cap_seconds=self.offline_cap_hours * 3600,
             tick_seconds=self.tick_seconds,
             event_min_interval=self.event_min_interval,

@@ -16,6 +16,13 @@ class Balance:
     base_attraction: float = 0.25  # new students/s with zero reputation
     attraction_per_reputation: float = 0.04  # extra students/s per reputation point
 
+    # Happiness (balance_v2): a derived multiplier on KP and student attraction.
+    # Coffee raises it (bonus target "happiness"), every active crisis lowers it.
+    happiness_enabled: bool = False
+    happiness_per_crisis: float = -0.10
+    happiness_min: float = 0.5
+    happiness_max: float = 1.5
+
     # Achievements and new games
     achievement_bonus: float = 0.01  # +1% to all production per achievement
     starting_budget: float = 10.0

@@ -151,6 +151,8 @@ class ProductionReport:
     by_source: dict[str, Rates] = field(default_factory=dict)
     capacity: float = 0.0
     click_value: float = 0.0
+    upkeep: float = 0.0  # €/s of staff upkeep, already subtracted from ``total.budget``
+    happiness: float = 1.0  # multiplier on KP and student attraction (balance_v2)
 
 
 class ProductionCalculator:
@@ -210,6 +212,10 @@ class ProductionCalculator:
             "attraction": table.get("attraction")
         }
 
+        happiness = self.happiness(table, modifiers)
+        global_factor["knowledge"] *= happiness
+        global_factor["attraction"] *= happiness
+
         total = Rates()
         by_source: dict[str, Rates] = {}
         for source in self.sources(state, table, owned):
@@ -220,12 +226,27 @@ class ProductionCalculator:
 
         capacity = sum(item.capacity * level for item, level in owned)
         capacity *= table.get("capacity")
+        upkeep = sum(item.upkeep * level for item, level in owned)
+        click_value = self._click_value(owned, table, modifiers, total)
+        if upkeep:
+            total = total + Rates(budget=-upkeep)
         return ProductionReport(
             total=total,
             by_source=by_source,
             capacity=capacity,
-            click_value=self._click_value(owned, table, modifiers, total),
+            click_value=click_value,
+            upkeep=upkeep,
+            happiness=happiness,
         )
+
+    def happiness(self, table: BonusTable, modifiers: list[Modifier]) -> float:
+        """1.0 in balance_v1. In v2: coffee (+) and active crises (-), clamped."""
+        b = self._balance
+        if not b.happiness_enabled:
+            return 1.0
+        crises = sum(1 for m in modifiers if m.factor < 1)
+        value = table.get("happiness") * (1 + b.happiness_per_crisis * crises)
+        return max(b.happiness_min, min(b.happiness_max, value))
 
     def rates(self, state: GameState, now: float) -> Rates:
         return self.report(state, now).total

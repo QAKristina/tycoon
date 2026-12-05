@@ -70,6 +70,7 @@ _TARGET_LABELS = {
     "tag:lab": "Computer lab output",
     "tag:staff": "Staff output",
     "tag:ai": "AI output",
+    "happiness": "Happiness",
 }
 
 
@@ -85,6 +86,7 @@ class CatalogItem(ABC):
     production: Rates = field(default_factory=Rates)
     capacity: float = 0.0  # student seats provided per level
     click_power: float = 0.0  # flat € added to each click per level
+    upkeep: float = 0.0  # €/s paid per level (staff salaries in balance_v2)
     bonuses: tuple[BonusSpec, ...] = ()
     tags: frozenset[str] = frozenset()
     required_rank: RankId = RankId.STUDENT_REPRESENTATIVE
@@ -119,6 +121,8 @@ class CatalogItem(ABC):
         if self.click_power:
             lines.append(f"+€{self.click_power:g} per click")
         lines.extend(b.describe() for b in self.bonuses)
+        if self.upkeep:
+            lines.append(f"Upkeep €{self.upkeep:g}/s per level")
         return lines
 
 

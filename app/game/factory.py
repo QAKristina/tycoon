@@ -14,19 +14,14 @@ from dataclasses import replace
 
 from app.game.balance import Balance
 from app.game.catalog import Catalog
-from app.game.catalog_data import ALL_ITEMS
 from app.game.engine import GameEngine
+from app.game.profiles import DEFAULT_PROFILE, get_profile
 from app.game.rng import SeededRandom
-
-_CATALOG: Catalog | None = None
 
 
 def default_catalog() -> Catalog:
-    """The catalog is immutable, so one instance is shared per process."""
-    global _CATALOG  # noqa: PLW0603 - a tiny process-local cache of immutable data
-    if _CATALOG is None:
-        _CATALOG = Catalog.from_specs(ALL_ITEMS)
-    return _CATALOG
+    """The default profile's catalogue (immutable, cached per process)."""
+    return get_profile(DEFAULT_PROFILE).catalog
 
 
 def headless_balance(step_seconds: float = 15.0, base: Balance | None = None) -> Balance:
@@ -35,6 +30,10 @@ def headless_balance(step_seconds: float = 15.0, base: Balance | None = None) ->
 
 
 def create_engine(
-    seed: int | None = None, balance: Balance | None = None, catalog: Catalog | None = None
+    seed: int | None = None,
+    balance: Balance | None = None,
+    catalog: Catalog | None = None,
+    profile: str = DEFAULT_PROFILE,
 ) -> GameEngine:
-    return GameEngine(catalog or default_catalog(), balance or Balance(), SeededRandom(seed))
+    chosen = get_profile(profile)
+    return GameEngine(catalog or chosen.catalog, balance or chosen.balance, SeededRandom(seed))

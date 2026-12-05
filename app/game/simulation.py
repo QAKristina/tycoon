@@ -69,7 +69,7 @@ class Simulator:
             report = self._calculator.report(state, t0, table)
             dt = t1 - t0
             rates = report.total
-            wallet.budget += max(0.0, rates.budget) * dt
+            wallet.budget = max(0.0, wallet.budget + rates.budget * dt)  # upkeep can be > income
             wallet.knowledge += max(0.0, rates.knowledge) * dt
             wallet.reputation += max(0.0, rates.reputation) * dt
             if wallet.students < report.capacity:

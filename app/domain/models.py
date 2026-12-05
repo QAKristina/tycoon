@@ -34,8 +34,9 @@ class Wallet:
             raise InsufficientResources(
                 f"Not enough resources: need €{cost.budget:,.0f} and {cost.knowledge:,.0f} KP."
             )
-        self.budget = max(0.0, self.budget - cost.budget)
-        self.knowledge = max(0.0, self.knowledge - cost.knowledge)
+        # Rounded to cents / hundredths of a KP so balances never drift into dust.
+        self.budget = max(0.0, round(self.budget - cost.budget, 2))
+        self.knowledge = max(0.0, round(self.knowledge - cost.knowledge, 2))
 
 
 @dataclass(frozen=True, slots=True)

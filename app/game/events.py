@@ -188,7 +188,7 @@ class EventEngine:
             created_at=ctx.now,
         )
         if definition.choices:
-            budget_rate = self._calculator.rates(state, ctx.now).budget
+            budget_rate = max(0.0, self._calculator.rates(state, ctx.now).budget)
             record.expires_at = ctx.now + self._balance.event_choice_timeout
             record.choices = [
                 ChoiceOption(c.id, c.label, c.description, c.price(budget_rate))
@@ -261,7 +261,7 @@ class EventEngine:
                 Modifier(source, spec.label, spec.target, spec.factor, ctx.now + spec.duration)
             )
 
-        budget_gain = report.total.budget * effect.budget_seconds
+        budget_gain = max(0.0, report.total.budget) * effect.budget_seconds
         budget_gain += wallet.budget * effect.budget_fraction
         knowledge_gain = report.total.knowledge * effect.knowledge_seconds
         wallet.budget = max(0.0, wallet.budget + budget_gain)
