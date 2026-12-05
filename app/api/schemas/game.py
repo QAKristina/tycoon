@@ -79,6 +79,7 @@ class ItemStateOut(Schema):
     production: RatesOut
     next_milestone: int | None
     milestone_cost: CostOut | None = None
+    ten_cost: CostOut | None = None
     upkeep: float = 0.0
 
 

@@ -34,6 +34,7 @@ class ItemView:
     production: Rates
     next_milestone: int | None
     milestone_cost: Cost | None = None  # exact price of all levels up to the next milestone
+    ten_cost: Cost | None = None  # exact price of the next 10 levels (None if fewer remain)
     upkeep: float = 0.0  # €/s this item costs at its current level
 
 
@@ -149,6 +150,9 @@ def build_snapshot(
                 next_milestone=milestone,
                 milestone_cost=item.cost_for(level, milestone - level) if milestone else None,
                 upkeep=item.upkeep * level,
+                ten_cost=item.cost_for(level, 10)
+                if level and (item.max_level is None or item.max_level - level >= 10)
+                else None,
             )
         )
 

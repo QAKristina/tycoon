@@ -141,8 +141,10 @@
     <div class="tab-toolbar" id="tab-toolbar">
       <p class="tab-intro" id="tab-intro"></p>
       <div class="buy-mode" id="buy-mode" role="group" aria-label="Buy quantity">
-        <button type="button" class="active" data-mode="1">x1</button>
-        <button type="button" data-mode="max">Max</button>
+        <button type="button" class="active" data-mode="1" data-tip="One level">+1</button>
+        <button type="button" data-mode="10" data-tip="Ten levels at once (exact price from the server)">+10</button>
+        <button type="button" data-mode="milestone" data-tip="Up to the next milestone: output x2">★ Next ×2</button>
+        <button type="button" data-mode="max" data-tip="As many levels as you can afford">Max</button>
       </div>
     </div>
     <div class="tab-content" id="tab-content"></div>

@@ -143,6 +143,7 @@ function shopSignature(s) {
   const items = s.items
     .filter((i) => i.category === game.tab)
     .map((i) => [i.id, i.level, i.locked_reason, i.next_cost.budget, i.next_milestone,
+      i.ten_cost?.budget, i.milestone_cost?.budget,
       Math.round(i.production.budget * 100), Math.round(i.production.knowledge * 100),
       Math.round(i.production.reputation * 100), maxMode ? i.max_affordable : 0]);
   return JSON.stringify([game.tab, game.buyMode, items]);
@@ -274,8 +275,8 @@ async function buy(button) {
   button.disabled = true;
   try {
     await flushClicks(); // make sure the server knows about the money we just clicked
-    const research = itemInfo(itemId)?.category === "research";
-    const quantity = game.buyMode === "max" && !research ? "max" : 1;
+    const raw = button.dataset.quantity ?? "1";
+    const quantity = raw === "max" || raw === "milestone" ? raw : Number(raw);
     const res = await api.purchase(itemId, quantity);
     game.inspectorSignature = null;
     applyState(res.state, { force: true });

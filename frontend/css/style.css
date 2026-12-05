@@ -718,3 +718,10 @@ body.rector-open .toasts { right: 364px; }
   .demo-bar { top: auto; bottom: 100px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 20px); }
   .demo-status { display: none; }
 }
+
+/* ----------------------------------------------------------------- levels */
+.milestone-line { display: grid; gap: 3px; margin: 6px 0 2px; font-size: 12px; font-weight: 800; color: var(--navy); }
+.milestone-line b { color: var(--purple); }
+.bar.milestone > i { background: linear-gradient(180deg, #c9a6ff, var(--purple)); }
+.chip.upkeep { background: #ffe9e4; color: var(--red-dark); }
+.buy-mode button { min-width: 44px; }

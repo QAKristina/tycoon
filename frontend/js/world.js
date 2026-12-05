@@ -725,7 +725,7 @@ export class World {
       if (!item || !info) continue;
       if (item.level > 0) {
         if (z < 0.55 && !hovered) continue;
-        const label = info.max_level && item.category !== "building" ? `Lv ${item.level}` : `×${item.level}`;
+        const label = `Lvl ${item.level}`;
         drawPill(ctx, top[0], top[1], `${info.icon} ${label}`, { bg: hovered ? "#ffd24a" : "rgba(29,43,74,0.88)", fg: hovered ? "#2a1d00" : "#fff", size: 12 });
         if (hovered) drawPill(ctx, top[0], top[1] - 24, info.name, { bg: "#fff", fg: "#1d2b4a", size: 12 });
       } else if (item.unlocked) {
@@ -736,7 +736,9 @@ export class World {
         drawPill(ctx, top[0], top[1] + bob, text, { bg: ok ? "#38c172" : "rgba(60,60,60,0.82)", fg: "#fff", size: 12, border: ok ? "#e8ffe9" : null });
         if (hovered || z > 0.9) drawPill(ctx, top[0], top[1] - 24 + bob, info.name, { bg: "#fff", fg: "#1d2b4a", size: 11 });
       } else if (hovered || z > 1.1) {
-        drawPill(ctx, top[0], top[1], `🔒 ${info.name}`, { bg: "rgba(40,40,40,0.75)", fg: "#ddd", size: 11 });
+        // Locked lot: show what unlocks it (text from the server, e.g. "Requires the rank of Dean.").
+        const why = (item.locked_reason ?? "").replace("Requires the rank of ", "at ").replace(/\.$/, "");
+        drawPill(ctx, top[0], top[1], `🔒 ${info.name}${why ? ` · unlocks ${why}` : ""}`, { bg: "rgba(40,40,40,0.8)", fg: "#eee", size: 11 });
       }
     }
   }

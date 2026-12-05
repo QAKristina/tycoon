@@ -62,9 +62,10 @@ export function renderResources(view, state) {
   $("#rate-knowledge").textContent = rate(state.rates.knowledge);
   $("#rate-reputation").textContent = rate(state.rates.reputation);
   const full = view.students >= state.capacity - 0.01;
+  const mood = state.balance_profile === "balance_v2" ? ` · 😊 ${Math.round(state.happiness * 100)}%` : "";
   $("#rate-students").textContent = full
-    ? `${fmt(state.capacity, 0)} seats · FULL`
-    : `${fmt(state.capacity, 0)} seats · ${rate(state.rates.attraction)}`;
+    ? `${fmt(state.capacity, 0)} seats · FULL${mood}`
+    : `${fmt(state.capacity, 0)} seats · ${rate(state.rates.attraction)}${mood}`;
 }
 
 export function renderHeader(state) {
@@ -133,6 +134,34 @@ function productionChip(prod) {
   return parts.length ? `<span class="chip prod" data-tip="Current total output of everything of this type you own.">Producing ${parts.join(" · ")}</span>` : "";
 }
 
+const MILESTONES = [0, 10, 25, 50, 100, 150, 200, 300, 400];
+
+/** "Lvl 23 -> 25: x2" with a progress bar from the previous milestone (display only). */
+function milestoneLine(st) {
+  if (!st.next_milestone || !st.level) return "";
+  const prev = Math.max(...MILESTONES.filter((m) => m <= st.level));
+  const pct = (st.level - prev) / Math.max(1, st.next_milestone - prev);
+  return `<div class="milestone-line" data-tip="At level ${st.next_milestone} this item's output doubles.">
+    <span>Lvl ${st.level} → ${st.next_milestone}: <b>×2</b></span>${bar(pct, "milestone")}</div>`;
+}
+
+/** Price and button label for the selected buy mode; all prices come from the server. */
+export function purchaseFor(info, st, buyMode) {
+  if (!st.level || info.category === "research") {
+    const label = info.category === "research" ? "Research" : info.category === "faculty"
+      ? "Open" : info.category === "staff" ? "Hire" : "Build";
+    return { quantity: 1, cost: st.next_cost, label };
+  }
+  if (buyMode === "10" && st.ten_cost) return { quantity: 10, cost: st.ten_cost, label: "Lvl +10" };
+  if (buyMode === "milestone" && st.milestone_cost) {
+    return { quantity: "milestone", cost: st.milestone_cost, label: `→ Lvl ${st.next_milestone}` };
+  }
+  if (buyMode === "max") {
+    return { quantity: "max", cost: st.next_cost, label: st.max_affordable > 0 ? `Max (+${st.max_affordable})` : "Max" };
+  }
+  return { quantity: 1, cost: st.next_cost, label: "Lvl +1" };
+}
+
 function ownedLine(info, st) {
   if (info.category === "research") return st.level > 0 ? "✅ <b>Researched</b>" : "Not researched";
   if (info.max_level && info.max_level <= 10) {
@@ -140,8 +169,9 @@ function ownedLine(info, st) {
       i < st.level ? "★" : `<span class="off">★</span>`).join("");
     return `<span class="stars">${stars}</span> Level <b>${st.level}</b> / ${info.max_level}`;
   }
-  if (info.max_level) return `Level <b>${st.level}</b> / ${info.max_level}`;
-  return `Owned: <b>${st.level}</b>`;
+  if (info.max_level) return `Lvl <b>${st.level}</b> / ${info.max_level}`;
+  if (!st.level) return info.category === "staff" ? "Not hired yet" : "Not built yet";
+  return `Lvl <b>${st.level}</b>`;
 }
 
 function priceHtml(cost, wallet) {
@@ -157,29 +187,27 @@ export function itemCard(info, st, wallet, buyMode, extra = "") {
   const classes = ["card", locked ? "locked" : "", maxed ? "maxed" : ""].join(" ");
   const chips = info.effects.slice(0, CHIP_LIMIT).map((e) => `<span class="chip">${esc(e)}</span>`);
   const produces = info.effects.some((e) => e.endsWith("/s"));
-  if (st.next_milestone && produces && info.category !== "faculty" && info.category !== "research") {
-    chips.push(`<span class="chip milestone" data-tip="Every milestone doubles the output of this item.">x2 output at ${st.next_milestone}</span>`);
+  if (st.next_milestone && produces && !st.level && info.category !== "faculty" && info.category !== "research") {
+    chips.push(`<span class="chip milestone" data-tip="Every milestone doubles the output of this item.">x2 output at Lvl ${st.next_milestone}</span>`);
   }
+  if (st.upkeep) chips.push(`<span class="chip upkeep" data-tip="Staff upkeep: salaries paid every second.">Upkeep ${money(st.upkeep)}/s</span>`);
   let foot;
   if (maxed) {
     foot = `<span class="lock-reason">✔ Maximum level reached</span>`;
   } else if (locked) {
     foot = `<span class="lock-reason">🔒 ${esc(st.locked_reason)}</span>`;
   } else {
-    const label = buyMode === "max"
-      ? (st.max_affordable > 0 ? `Buy ×${st.max_affordable}` : "Buy max")
-      : info.category === "research" ? "Research" : info.category === "faculty"
-        ? (st.level ? "Upgrade" : "Open") : info.category === "staff" ? "Hire" : "Build";
-    foot = `${priceHtml(st.next_cost, wallet)}
-      <button type="button" class="btn buy" data-buy="${esc(info.id)}"
-        data-cost-budget="${st.next_cost.budget}" data-cost-knowledge="${st.next_cost.knowledge}"
-        data-max="${st.max_affordable}">${label}</button>`;
+    const p = purchaseFor(info, st, buyMode);
+    foot = `${priceHtml(p.cost, wallet)}
+      <button type="button" class="btn buy" data-buy="${esc(info.id)}" data-quantity="${p.quantity}"
+        data-cost-budget="${p.cost.budget}" data-cost-knowledge="${p.cost.knowledge}"
+        data-max="${p.quantity === "max" ? st.max_affordable : 0}">${esc(p.label)}</button>`;
   }
   return `<article class="${classes}" data-id="${esc(info.id)}">
     <div class="card-top">
       <div class="card-icon">${esc(info.icon)}</div>
       <div><div class="card-title">${esc(info.name)}</div><div class="card-owned">${ownedLine(info, st)}</div></div>
-    </div>
+    </div>${milestoneLine(st)}
     <p class="card-desc">${esc(info.description)}</p>
     <div class="chips">${chips.join("")}${st.level ? productionChip(st.production) : ""}</div>
     <div class="card-foot">${foot}</div>${extra}
@@ -228,7 +256,7 @@ export function refreshAffordability(container, view, buyMode) {
   container.querySelectorAll("[data-buy]").forEach((btn) => {
     const okB = view.budget + 1e-6 >= Number(btn.dataset.costBudget);
     const okK = view.knowledge + 1e-6 >= Number(btn.dataset.costKnowledge);
-    const ok = buyMode === "max" ? Number(btn.dataset.max) > 0 || (okB && okK) : okB && okK;
+    const ok = btn.dataset.quantity === "max" ? Number(btn.dataset.max) > 0 || (okB && okK) : okB && okK;
     if (!btn.classList.contains("busy")) btn.disabled = !ok;
     const card = btn.closest(".card");
     card.classList.toggle("can-buy", ok);

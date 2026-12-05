@@ -67,6 +67,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
+        if not request.url.path.startswith("/api"):
+            # Revalidate the frontend on every load (ETag), so an update is never hidden
+            # behind a stale cached JavaScript module.
+            response.headers.setdefault("Cache-Control", "no-cache")
         if not request.url.path.startswith(("/docs", "/redoc", "/openapi")):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'"
