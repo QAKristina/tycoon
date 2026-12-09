@@ -33,7 +33,7 @@ test those decisions on many simulated futures before trying them in reality.
 
 ## The AI Rector: "the AI decides, the engine owns the numbers"
 
-1. **Observe.** The server turns the game state into about 400 tokens of JSON: rank, resources,
+1. **Observe.** The server turns the game state into about 750-1,100 tokens of JSON: rank, resources,
    income, active crises and the list of **legal actions**.
 2. **Plan.** A *rollout planner* tries every promising action in a copy of the game. For each one
    it plays about 10 minutes of possible futures, with random events included, and measures how
@@ -63,7 +63,9 @@ test those decisions on many simulated futures before trying them in reality.
 ### Observation v2 (level economy)
 
 Below is a real observation produced by the engine (`balance_v2`, early game; about 2,400
-characters, roughly 600 tokens). A busy late campus stays under about 3,500 characters.
+characters). Measured with Ollama's `prompt_eval_count` for llama3.2:3b, an observation is
+about 750 tokens early and about 1,100 tokens on a busy campus (under 3,500 characters). The
+system prompt adds about 330 tokens.
 Actions are level-based:
 * `unlock:<id>` builds, opens or funds something.
 * `hire:<staff>` hires a staff role.

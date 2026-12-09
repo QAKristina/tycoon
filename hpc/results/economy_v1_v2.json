@@ -1,0 +1,1665 @@
+{
+ "experiment": "economy_v1_v2",
+ "question": "Does the level economy (v2) hit the pacing targets without dead zones?",
+ "environment": {
+  "measured_on": "local-machine",
+  "slurm_job_id": null,
+  "nodes": 1,
+  "executor": "local-process-pool",
+  "workers": 11,
+  "cpu_count": 12,
+  "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+  "platform": "Windows-11",
+  "python": "3.13.17",
+  "git_commit": "1c34539",
+  "created": "2026-12-05T13:17:53+0100"
+ },
+ "runs": 2120,
+ "seeds": {
+  "bots": 200,
+  "rollout-planner": 60
+ },
+ "clicks_per_second": 2.0,
+ "wall_seconds": 961.6,
+ "targets": {
+  "department_coordinator": [
+   3,
+   5
+  ],
+  "dean": [
+   12,
+   20
+  ],
+  "vice_rector": [
+   30,
+   45
+  ],
+  "rector": [
+   60,
+   90
+  ],
+  "university_emperor": [
+   120,
+   180
+  ]
+ },
+ "profiles": {
+  "balance_v1": {
+   "strategies": {
+    "coffee-first": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 3.0,
+        "p10": 3.0,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 4.0,
+        "p90": 4.0,
+        "max": 5.0,
+        "mean": 3.3
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 18.0,
+        "p10": 19.0,
+        "q1": 20.0,
+        "median": 21.0,
+        "q3": 22.0,
+        "p90": 22.0,
+        "max": 24.0,
+        "mean": 20.77
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 49.0,
+        "p10": 51.9,
+        "q1": 52.0,
+        "median": 54.0,
+        "q3": 55.0,
+        "p90": 56.0,
+        "max": 58.0,
+        "mean": 53.84
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 92.0,
+        "p10": 104.0,
+        "q1": 106.0,
+        "median": 108.0,
+        "q3": 110.0,
+        "p90": 112.0,
+        "max": 116.0,
+        "mean": 107.89
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 177.0,
+        "p10": 192.0,
+        "q1": 194.0,
+        "median": 198.0,
+        "q3": 203.0,
+        "p90": 206.0,
+        "max": 212.0,
+        "mean": 198.44
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.02,
+      "p10": 0.02,
+      "q1": 0.02,
+      "median": 0.02,
+      "q3": 0.02,
+      "p90": 0.02,
+      "max": 0.05,
+      "mean": 0.02
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 2.36,
+      "p10": 2.45,
+      "q1": 2.5,
+      "median": 2.58,
+      "q3": 2.69,
+      "p90": 2.77,
+      "max": 3.23,
+      "mean": 2.6
+     },
+     "fallbacks": 0
+    },
+    "greedy-cheapest": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 2.0,
+        "p10": 3.0,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 3.0,
+        "p90": 3.1,
+        "max": 4.0,
+        "mean": 3.1
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 11.0,
+        "p10": 13.0,
+        "q1": 13.0,
+        "median": 14.0,
+        "q3": 14.0,
+        "p90": 14.0,
+        "max": 15.0,
+        "mean": 13.53
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 40.0,
+        "p10": 42.0,
+        "q1": 43.0,
+        "median": 44.0,
+        "q3": 44.0,
+        "p90": 45.0,
+        "max": 46.0,
+        "mean": 43.59
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 88.0,
+        "p10": 95.0,
+        "q1": 97.0,
+        "median": 99.0,
+        "q3": 100.0,
+        "p90": 102.0,
+        "max": 105.0,
+        "mean": 98.49
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 172.0,
+        "p10": 184.0,
+        "q1": 186.0,
+        "median": 190.0,
+        "q3": 194.0,
+        "p90": 197.0,
+        "max": 201.0,
+        "mean": 189.9
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.01,
+      "p10": 0.01,
+      "q1": 0.01,
+      "median": 0.02,
+      "q3": 0.02,
+      "p90": 0.02,
+      "max": 0.07,
+      "mean": 0.02
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 2.15,
+      "p10": 2.63,
+      "q1": 2.76,
+      "median": 2.86,
+      "q3": 3.01,
+      "p90": 3.22,
+      "max": 3.68,
+      "mean": 2.89
+     },
+     "fallbacks": 0
+    },
+    "milestone-chaser": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 2.0,
+        "p10": 3.0,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 3.0,
+        "p90": 3.1,
+        "max": 4.0,
+        "mean": 3.1
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 10.0,
+        "p10": 11.0,
+        "q1": 12.0,
+        "median": 12.0,
+        "q3": 12.0,
+        "p90": 13.0,
+        "max": 13.0,
+        "mean": 11.97
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 37.0,
+        "p10": 40.0,
+        "q1": 41.0,
+        "median": 42.0,
+        "q3": 43.0,
+        "p90": 44.0,
+        "max": 46.0,
+        "mean": 42.07
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 83.0,
+        "p10": 89.0,
+        "q1": 91.0,
+        "median": 93.0,
+        "q3": 95.0,
+        "p90": 96.0,
+        "max": 99.0,
+        "mean": 92.78
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 153.0,
+        "p10": 167.9,
+        "q1": 172.0,
+        "median": 177.0,
+        "q3": 181.0,
+        "p90": 184.0,
+        "max": 189.0,
+        "mean": 175.97
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.02,
+      "p10": 0.02,
+      "q1": 0.02,
+      "median": 0.02,
+      "q3": 0.02,
+      "p90": 0.03,
+      "max": 0.04,
+      "mean": 0.02
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 1.88,
+      "p10": 2.28,
+      "q1": 2.42,
+      "median": 2.53,
+      "q3": 2.68,
+      "p90": 2.83,
+      "max": 3.47,
+      "mean": 2.55
+     },
+     "fallbacks": 0
+    },
+    "random": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 3.0,
+        "p10": 3.0,
+        "q1": 4.0,
+        "median": 6.0,
+        "q3": 7.0,
+        "p90": 10.0,
+        "max": 14.0,
+        "mean": 6.1
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 12.0,
+        "p10": 14.0,
+        "q1": 15.75,
+        "median": 17.0,
+        "q3": 20.0,
+        "p90": 21.0,
+        "max": 25.0,
+        "mean": 17.62
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 32.0,
+        "p10": 38.0,
+        "q1": 40.0,
+        "median": 42.0,
+        "q3": 45.0,
+        "p90": 48.0,
+        "max": 52.0,
+        "mean": 42.55
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 58.0,
+        "p10": 67.9,
+        "q1": 71.0,
+        "median": 76.0,
+        "q3": 81.0,
+        "p90": 85.1,
+        "max": 96.0,
+        "mean": 76.26
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 116.0,
+        "p10": 140.9,
+        "q1": 147.0,
+        "median": 155.0,
+        "q3": 167.0,
+        "p90": 178.0,
+        "max": 205.0,
+        "mean": 156.97
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.01,
+      "q1": 0.01,
+      "median": 0.01,
+      "q3": 0.01,
+      "p90": 0.01,
+      "max": 0.02,
+      "mean": 0.01
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 1.37,
+      "p10": 1.79,
+      "q1": 1.91,
+      "median": 2.07,
+      "q3": 2.23,
+      "p90": 2.51,
+      "max": 3.3,
+      "mean": 2.11
+     },
+     "fallbacks": 0
+    },
+    "research-rush": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 2.0,
+        "p10": 3.0,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 3.0,
+        "p90": 3.1,
+        "max": 4.0,
+        "mean": 3.1
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 13.0,
+        "p10": 14.9,
+        "q1": 15.0,
+        "median": 15.0,
+        "q3": 16.0,
+        "p90": 16.0,
+        "max": 17.0,
+        "mean": 15.4
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 43.0,
+        "p10": 46.0,
+        "q1": 46.0,
+        "median": 47.0,
+        "q3": 48.0,
+        "p90": 49.0,
+        "max": 50.0,
+        "mean": 47.21
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 90.0,
+        "p10": 94.0,
+        "q1": 96.0,
+        "median": 98.0,
+        "q3": 100.0,
+        "p90": 101.0,
+        "max": 103.0,
+        "mean": 97.89
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 143.0,
+        "p10": 148.0,
+        "q1": 152.0,
+        "median": 157.0,
+        "q3": 161.0,
+        "p90": 165.0,
+        "max": 171.0,
+        "mean": 156.65
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.01,
+      "p10": 0.01,
+      "q1": 0.01,
+      "median": 0.02,
+      "q3": 0.02,
+      "p90": 0.02,
+      "max": 0.04,
+      "mean": 0.02
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 2.09,
+      "p10": 2.23,
+      "q1": 2.3,
+      "median": 2.4,
+      "q3": 2.51,
+      "p90": 2.65,
+      "max": 2.88,
+      "mean": 2.42
+     },
+     "fallbacks": 0
+    },
+    "rollout-planner": {
+     "runs": 60,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 2.0,
+        "p10": 2.9,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 4.0,
+        "p90": 5.0,
+        "max": 7.0,
+        "mean": 3.4
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 10.0,
+        "p10": 12.0,
+        "q1": 12.0,
+        "median": 13.0,
+        "q3": 14.0,
+        "p90": 14.1,
+        "max": 15.0,
+        "mean": 12.97
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 38.0,
+        "p10": 44.8,
+        "q1": 50.75,
+        "median": 55.0,
+        "q3": 64.0,
+        "p90": 66.0,
+        "max": 74.0,
+        "mean": 55.97
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 73.0,
+        "p10": 86.0,
+        "q1": 91.0,
+        "median": 101.5,
+        "q3": 112.25,
+        "p90": 120.0,
+        "max": 128.0,
+        "mean": 102.15
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 138.0,
+        "p10": 153.9,
+        "q1": 160.0,
+        "median": 172.5,
+        "q3": 183.5,
+        "p90": 197.3,
+        "max": 218.0,
+        "mean": 173.8
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 60,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 60,
+      "min": 124.89,
+      "p10": 129.87,
+      "q1": 132.44,
+      "median": 138.04,
+      "q3": 143.19,
+      "p90": 147.05,
+      "max": 157.62,
+      "mean": 138.33
+     },
+     "wall_seconds": {
+      "n": 60,
+      "min": 41.48,
+      "p10": 45.89,
+      "q1": 48.15,
+      "median": 52.7,
+      "q3": 56.3,
+      "p90": 58.47,
+      "max": 63.47,
+      "mean": 52.21
+     },
+     "fallbacks": 0
+    }
+   },
+   "checks": {
+    "pacing": {
+     "department_coordinator": {
+      "target": [
+       3,
+       5
+      ],
+      "medians": {
+       "coffee-first": 3.0,
+       "greedy-cheapest": 3.0,
+       "milestone-chaser": 3.0,
+       "random": 6.0,
+       "research-rush": 3.0,
+       "rollout-planner": 3.0
+      },
+      "sensible_in_target": true
+     },
+     "dean": {
+      "target": [
+       12,
+       20
+      ],
+      "medians": {
+       "coffee-first": 21.0,
+       "greedy-cheapest": 14.0,
+       "milestone-chaser": 12.0,
+       "random": 17.0,
+       "research-rush": 15.0,
+       "rollout-planner": 13.0
+      },
+      "sensible_in_target": true
+     },
+     "vice_rector": {
+      "target": [
+       30,
+       45
+      ],
+      "medians": {
+       "coffee-first": 54.0,
+       "greedy-cheapest": 44.0,
+       "milestone-chaser": 42.0,
+       "random": 42.0,
+       "research-rush": 47.0,
+       "rollout-planner": 55.0
+      },
+      "sensible_in_target": false
+     },
+     "rector": {
+      "target": [
+       60,
+       90
+      ],
+      "medians": {
+       "coffee-first": 108.0,
+       "greedy-cheapest": 99.0,
+       "milestone-chaser": 93.0,
+       "random": 76.0,
+       "research-rush": 98.0,
+       "rollout-planner": 101.5
+      },
+      "sensible_in_target": false
+     },
+     "university_emperor": {
+      "target": [
+       120,
+       180
+      ],
+      "medians": {
+       "coffee-first": 198.0,
+       "greedy-cheapest": 190.0,
+       "milestone-chaser": 177.0,
+       "random": 155.0,
+       "research-rush": 157.0,
+       "rollout-planner": 172.5
+      },
+      "sensible_in_target": false
+     }
+    },
+    "dead_zone": {
+     "longest_minutes": 0.0,
+     "ok": true
+    },
+    "dominance": {
+     "fastest": "random",
+     "advantage_vs_planner": 0.251,
+     "ok": true
+    },
+    "spend_share_pct": {
+     "international_campus": 6.78,
+     "teaching_assistant": 6.18,
+     "lecture_hall": 6.01,
+     "small_classroom": 5.96,
+     "it_admin": 5.91,
+     "vice_dean": 5.85,
+     "computer_lab": 5.81,
+     "exam_factory": 5.72,
+     "erasmus_coordinator": 5.69,
+     "secretary": 5.68,
+     "lecturer": 5.68,
+     "library": 5.67,
+     "professor": 5.67,
+     "auto_grading": 5.66,
+     "admin_office": 5.65,
+     "ai_research_center": 4.46,
+     "international_relations": 2.46,
+     "ai_professor": 1.24,
+     "quantum_attendance": 1.17,
+     "tenure_track": 0.63,
+     "arts": 0.56,
+     "glossy_brochure": 0.43,
+     "applied_sciences": 0.41,
+     "caffeine_iv": 0.27,
+     "meeting_about_meetings": 0.15,
+     "economics": 0.15,
+     "fist": 0.1,
+     "plagiarism_theater": 0.01,
+     "coffee_machine": 0.01,
+     "exam_retake_season": 0.0,
+     "moodle_plugin": 0.0,
+     "digital_signature": 0.0,
+     "viral_reels": 0.0,
+     "peer_review": 0.0,
+     "free_refills": 0.0,
+     "campus_wifi": 0.0,
+     "triplicate_forms": 0.0,
+     "open_day_pizza": 0.0,
+     "double_espresso": 0.0,
+     "office_hours": 0.0,
+     "rubber_stamp": 0.0
+    },
+    "never_bought": [
+     "exam_retake_season",
+     "moodle_plugin",
+     "digital_signature",
+     "viral_reels",
+     "peer_review",
+     "free_refills",
+     "campus_wifi",
+     "triplicate_forms",
+     "open_day_pizza",
+     "double_espresso",
+     "office_hours",
+     "rubber_stamp"
+    ]
+   }
+  },
+  "balance_v2": {
+   "strategies": {
+    "coffee-first": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 2.0,
+        "p10": 3.0,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 4.0,
+        "p90": 4.0,
+        "max": 6.0,
+        "mean": 3.33
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 16.0,
+        "p10": 18.0,
+        "q1": 19.0,
+        "median": 20.0,
+        "q3": 20.0,
+        "p90": 21.0,
+        "max": 23.0,
+        "mean": 19.7
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 48.0,
+        "p10": 50.0,
+        "q1": 51.0,
+        "median": 52.0,
+        "q3": 53.0,
+        "p90": 54.0,
+        "max": 55.0,
+        "mean": 52.13
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 79.0,
+        "p10": 84.0,
+        "q1": 85.0,
+        "median": 87.0,
+        "q3": 89.0,
+        "p90": 90.0,
+        "max": 93.0,
+        "mean": 86.91
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 144.0,
+        "p10": 152.0,
+        "q1": 153.0,
+        "median": 157.0,
+        "q3": 160.0,
+        "p90": 162.0,
+        "max": 166.0,
+        "mean": 156.53
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.02,
+      "p10": 0.02,
+      "q1": 0.02,
+      "median": 0.02,
+      "q3": 0.02,
+      "p90": 0.02,
+      "max": 0.04,
+      "mean": 0.02
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 2.16,
+      "p10": 2.29,
+      "q1": 2.34,
+      "median": 2.39,
+      "q3": 2.46,
+      "p90": 2.51,
+      "max": 2.76,
+      "mean": 2.4
+     },
+     "fallbacks": 0
+    },
+    "greedy-cheapest": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 2.0,
+        "p10": 3.0,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 3.0,
+        "p90": 3.1,
+        "max": 4.0,
+        "mean": 3.1
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 11.0,
+        "p10": 12.0,
+        "q1": 12.0,
+        "median": 13.0,
+        "q3": 13.0,
+        "p90": 13.0,
+        "max": 14.0,
+        "mean": 12.44
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 39.0,
+        "p10": 40.0,
+        "q1": 41.0,
+        "median": 42.0,
+        "q3": 43.0,
+        "p90": 43.0,
+        "max": 45.0,
+        "mean": 41.86
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 70.0,
+        "p10": 75.0,
+        "q1": 76.0,
+        "median": 78.0,
+        "q3": 79.0,
+        "p90": 80.0,
+        "max": 82.0,
+        "mean": 77.47
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 135.0,
+        "p10": 143.0,
+        "q1": 145.0,
+        "median": 148.0,
+        "q3": 150.0,
+        "p90": 153.0,
+        "max": 156.0,
+        "mean": 147.63
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.01,
+      "p10": 0.01,
+      "q1": 0.02,
+      "median": 0.02,
+      "q3": 0.02,
+      "p90": 0.02,
+      "max": 0.09,
+      "mean": 0.02
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 2.23,
+      "p10": 2.36,
+      "q1": 2.42,
+      "median": 2.51,
+      "q3": 2.68,
+      "p90": 2.99,
+      "max": 3.61,
+      "mean": 2.59
+     },
+     "fallbacks": 0
+    },
+    "milestone-chaser": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 2.0,
+        "p10": 3.0,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 3.0,
+        "p90": 3.1,
+        "max": 4.0,
+        "mean": 3.1
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 9.0,
+        "p10": 10.0,
+        "q1": 11.0,
+        "median": 11.0,
+        "q3": 11.0,
+        "p90": 11.1,
+        "max": 12.0,
+        "mean": 10.87
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 35.0,
+        "p10": 38.0,
+        "q1": 39.0,
+        "median": 40.0,
+        "q3": 41.0,
+        "p90": 42.0,
+        "max": 44.0,
+        "mean": 40.36
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 62.0,
+        "p10": 65.9,
+        "q1": 68.0,
+        "median": 70.0,
+        "q3": 71.0,
+        "p90": 72.0,
+        "max": 75.0,
+        "mean": 69.25
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 121.0,
+        "p10": 131.0,
+        "q1": 133.0,
+        "median": 137.0,
+        "q3": 140.0,
+        "p90": 142.0,
+        "max": 146.0,
+        "mean": 136.56
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.02,
+      "p10": 0.02,
+      "q1": 0.02,
+      "median": 0.02,
+      "q3": 0.02,
+      "p90": 0.03,
+      "max": 0.07,
+      "mean": 0.02
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 1.84,
+      "p10": 1.93,
+      "q1": 1.99,
+      "median": 2.04,
+      "q3": 2.13,
+      "p90": 2.31,
+      "max": 3.43,
+      "mean": 2.1
+     },
+     "fallbacks": 0
+    },
+    "random": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 2.0,
+        "p10": 3.0,
+        "q1": 4.0,
+        "median": 6.0,
+        "q3": 7.0,
+        "p90": 9.0,
+        "max": 16.0,
+        "mean": 5.89
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 11.0,
+        "p10": 13.9,
+        "q1": 15.0,
+        "median": 16.0,
+        "q3": 18.0,
+        "p90": 20.0,
+        "max": 25.0,
+        "mean": 16.5
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 30.0,
+        "p10": 34.9,
+        "q1": 37.0,
+        "median": 39.0,
+        "q3": 43.0,
+        "p90": 44.0,
+        "max": 50.0,
+        "mean": 39.34
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 52.0,
+        "p10": 60.0,
+        "q1": 63.0,
+        "median": 67.0,
+        "q3": 71.0,
+        "p90": 75.0,
+        "max": 85.0,
+        "mean": 67.11
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 104.0,
+        "p10": 116.0,
+        "q1": 121.0,
+        "median": 129.5,
+        "q3": 137.25,
+        "p90": 142.1,
+        "max": 154.0,
+        "mean": 129.37
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.01,
+      "p10": 0.01,
+      "q1": 0.01,
+      "median": 0.01,
+      "q3": 0.01,
+      "p90": 0.01,
+      "max": 0.02,
+      "mean": 0.01
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 1.29,
+      "p10": 1.56,
+      "q1": 1.66,
+      "median": 1.78,
+      "q3": 1.94,
+      "p90": 2.12,
+      "max": 2.88,
+      "mean": 1.83
+     },
+     "fallbacks": 0
+    },
+    "research-rush": {
+     "runs": 200,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 2.0,
+        "p10": 3.0,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 3.0,
+        "p90": 3.1,
+        "max": 4.0,
+        "mean": 3.1
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 12.0,
+        "p10": 14.0,
+        "q1": 14.0,
+        "median": 14.0,
+        "q3": 15.0,
+        "p90": 15.0,
+        "max": 16.0,
+        "mean": 14.26
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 42.0,
+        "p10": 44.0,
+        "q1": 45.0,
+        "median": 45.0,
+        "q3": 46.0,
+        "p90": 47.0,
+        "max": 48.0,
+        "mean": 45.34
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 74.0,
+        "p10": 77.0,
+        "q1": 78.0,
+        "median": 79.0,
+        "q3": 80.0,
+        "p90": 81.0,
+        "max": 83.0,
+        "mean": 79.08
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 200,
+        "min": 123.0,
+        "p10": 127.0,
+        "q1": 129.0,
+        "median": 132.0,
+        "q3": 136.0,
+        "p90": 137.0,
+        "max": 141.0,
+        "mean": 132.34
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 200,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 200,
+      "min": 0.01,
+      "p10": 0.02,
+      "q1": 0.02,
+      "median": 0.02,
+      "q3": 0.02,
+      "p90": 0.02,
+      "max": 0.04,
+      "mean": 0.02
+     },
+     "wall_seconds": {
+      "n": 200,
+      "min": 2.12,
+      "p10": 2.27,
+      "q1": 2.32,
+      "median": 2.4,
+      "q3": 2.5,
+      "p90": 2.61,
+      "max": 3.61,
+      "mean": 2.43
+     },
+     "fallbacks": 0
+    },
+    "rollout-planner": {
+     "runs": 60,
+     "ranks": {
+      "department_coordinator": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 2.0,
+        "p10": 3.0,
+        "q1": 3.0,
+        "median": 3.0,
+        "q3": 4.0,
+        "p90": 6.0,
+        "max": 7.0,
+        "mean": 3.68
+       }
+      },
+      "dean": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 9.0,
+        "p10": 10.9,
+        "q1": 11.0,
+        "median": 12.0,
+        "q3": 13.0,
+        "p90": 14.0,
+        "max": 19.0,
+        "mean": 12.23
+       }
+      },
+      "vice_rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 33.0,
+        "p10": 37.0,
+        "q1": 44.75,
+        "median": 48.0,
+        "q3": 50.0,
+        "p90": 53.1,
+        "max": 72.0,
+        "mean": 47.13
+       }
+      },
+      "rector": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 66.0,
+        "p10": 73.0,
+        "q1": 80.0,
+        "median": 87.0,
+        "q3": 96.75,
+        "p90": 106.0,
+        "max": 114.0,
+        "mean": 88.72
+       }
+      },
+      "university_emperor": {
+       "reached_pct": 100.0,
+       "minutes": {
+        "n": 60,
+        "min": 106.0,
+        "p10": 126.0,
+        "q1": 133.0,
+        "median": 145.0,
+        "q3": 153.5,
+        "p90": 163.4,
+        "max": 182.0,
+        "mean": 144.62
+       }
+      }
+     },
+     "stalled_runs_pct": 0.0,
+     "stalled_minutes": {
+      "n": 60,
+      "min": 0.0,
+      "p10": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p90": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+     },
+     "decision_ms": {
+      "n": 60,
+      "min": 95.52,
+      "p10": 121.32,
+      "q1": 125.21,
+      "median": 130.36,
+      "q3": 135.13,
+      "p90": 139.28,
+      "max": 146.0,
+      "mean": 129.12
+     },
+     "wall_seconds": {
+      "n": 60,
+      "min": 30.51,
+      "p10": 35.43,
+      "q1": 37.96,
+      "median": 41.86,
+      "q3": 44.59,
+      "p90": 46.92,
+      "max": 52.66,
+      "mean": 41.42
+     },
+     "fallbacks": 0
+    }
+   },
+   "checks": {
+    "pacing": {
+     "department_coordinator": {
+      "target": [
+       3,
+       5
+      ],
+      "medians": {
+       "coffee-first": 3.0,
+       "greedy-cheapest": 3.0,
+       "milestone-chaser": 3.0,
+       "random": 6.0,
+       "research-rush": 3.0,
+       "rollout-planner": 3.0
+      },
+      "sensible_in_target": true
+     },
+     "dean": {
+      "target": [
+       12,
+       20
+      ],
+      "medians": {
+       "coffee-first": 20.0,
+       "greedy-cheapest": 13.0,
+       "milestone-chaser": 11.0,
+       "random": 16.0,
+       "research-rush": 14.0,
+       "rollout-planner": 12.0
+      },
+      "sensible_in_target": true
+     },
+     "vice_rector": {
+      "target": [
+       30,
+       45
+      ],
+      "medians": {
+       "coffee-first": 52.0,
+       "greedy-cheapest": 42.0,
+       "milestone-chaser": 40.0,
+       "random": 39.0,
+       "research-rush": 45.0,
+       "rollout-planner": 48.0
+      },
+      "sensible_in_target": false
+     },
+     "rector": {
+      "target": [
+       60,
+       90
+      ],
+      "medians": {
+       "coffee-first": 87.0,
+       "greedy-cheapest": 78.0,
+       "milestone-chaser": 70.0,
+       "random": 67.0,
+       "research-rush": 79.0,
+       "rollout-planner": 87.0
+      },
+      "sensible_in_target": true
+     },
+     "university_emperor": {
+      "target": [
+       120,
+       180
+      ],
+      "medians": {
+       "coffee-first": 157.0,
+       "greedy-cheapest": 148.0,
+       "milestone-chaser": 137.0,
+       "random": 129.5,
+       "research-rush": 132.0,
+       "rollout-planner": 145.0
+      },
+      "sensible_in_target": true
+     }
+    },
+    "dead_zone": {
+     "longest_minutes": 0.0,
+     "ok": true
+    },
+    "dominance": {
+     "fastest": "random",
+     "advantage_vs_planner": 0.23,
+     "ok": true
+    },
+    "spend_share_pct": {
+     "lecture_hall": 6.7,
+     "international_campus": 6.59,
+     "small_classroom": 6.14,
+     "it_admin": 6.04,
+     "computer_lab": 5.95,
+     "erasmus_coordinator": 5.91,
+     "auto_grading": 5.8,
+     "exam_factory": 5.72,
+     "professor": 5.7,
+     "vice_dean": 5.61,
+     "teaching_assistant": 5.49,
+     "library": 5.27,
+     "admin_office": 5.22,
+     "secretary": 5.19,
+     "lecturer": 5.11,
+     "international_relations": 3.6,
+     "ai_research_center": 2.61,
+     "quantum_attendance": 1.81,
+     "ai_professor": 1.21,
+     "tenure_track": 0.97,
+     "arts": 0.84,
+     "applied_sciences": 0.7,
+     "glossy_brochure": 0.6,
+     "caffeine_iv": 0.47,
+     "meeting_about_meetings": 0.26,
+     "economics": 0.25,
+     "fist": 0.17,
+     "plagiarism_theater": 0.02,
+     "coffee_machine": 0.01,
+     "exam_retake_season": 0.01,
+     "moodle_plugin": 0.0,
+     "digital_signature": 0.0,
+     "viral_reels": 0.0,
+     "peer_review": 0.0,
+     "free_refills": 0.0,
+     "campus_wifi": 0.0,
+     "triplicate_forms": 0.0,
+     "open_day_pizza": 0.0,
+     "double_espresso": 0.0,
+     "office_hours": 0.0,
+     "rubber_stamp": 0.0
+    },
+    "never_bought": [
+     "moodle_plugin",
+     "digital_signature",
+     "viral_reels",
+     "peer_review",
+     "free_refills",
+     "campus_wifi",
+     "triplicate_forms",
+     "open_day_pizza",
+     "double_espresso",
+     "office_hours",
+     "rubber_stamp"
+    ]
+   }
+  }
+ }
+}
