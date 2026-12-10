@@ -14,11 +14,11 @@ const CLICK_FLUSH_MS = 300;
 const MAX_CLICK_BATCH = 200;
 
 const TAB_INTROS = {
-  building: "Build classrooms, offices and increasingly absurd facilities. Every milestone (10, 25, 50…) doubles a building's output.",
+  building: "Build classrooms, offices and bigger facilities. Every milestone (10, 25, 50…) doubles a building's output.",
   faculty: "Faculties cost Knowledge Points and give permanent university-wide bonuses. Each can be upgraded to level 5.",
-  staff: "Hire people to produce knowledge and money. Staff are, regrettably, affected by staff-related disasters.",
+  staff: "Hire people to produce knowledge and money. Staff can be affected by events.",
   research: "One-time academic and technological breakthroughs. Each branch unlocks step by step.",
-  events: "Random university events and how you handled them. Ignored crises resolve themselves - usually badly.",
+  events: "Random university events and how you handled them. Unanswered crises end with the default option.",
   achievements: "Every achievement adds +1% to all production. Climb the career ladder all the way to Emperor.",
   hpc: "The game is a digital twin of a (fictional) university. Here we play thousands of its futures in parallel to compare decision-makers and balance the economy.",
 };
@@ -256,7 +256,7 @@ async function flushClicks() {
       game.inflightClicks = 0;
       applyState(res.state, { force: true });
       if (res.data.rejected > 0) {
-        ui.toast({ kind: "error", title: "Slow down!", message: "Even bureaucracy has limits. Some documents bounced back.", icon: "🐌" }, 2500);
+        ui.toast({ kind: "error", title: "Slow down!", message: "Too many clicks at once: some were not counted.", icon: "🐌" }, 2500);
       }
     })
     .catch((error) => {
@@ -491,7 +491,12 @@ async function boot() {
   try {
     game.catalog = await api.catalog();
     const state = await loadOrCreatePlayer();
+    // Demo (recording / projector): 30 fps at 1x resolution keeps the GPU free.
+    // Override with ?fps=60 or ?dpr=2 in the address bar.
+    const params = new URLSearchParams(location.search);
     world = new World($("#world"), {
+      maxFps: Number(params.get("fps")) || (DEMO ? 30 : 60),
+      maxDpr: Number(params.get("dpr")) || (DEMO ? 1 : 2),
       onMainClick: (x, y) => approveDocument(x, y),
       onPlotClick: (id) => inspect(id),
       onAlertClick: () => {

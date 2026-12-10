@@ -68,9 +68,7 @@ def _rank_at_least(state: GameState, rank: RankId) -> bool:
     return state.rank.order >= rank.order
 
 
-@ACHIEVEMENTS.register(
-    "first_student", "First Student", "A second human enrolled. Voluntarily.", "🎒"
-)
+@ACHIEVEMENTS.register("first_student", "First Student", "Your first new student enrolled.", "🎒")
 def _first_student(s: GameState) -> bool:
     return s.stats.peak_students >= 2
 
@@ -83,14 +81,14 @@ def _first_classroom(s: GameState) -> bool:
 
 
 @ACHIEVEMENTS.register(
-    "paper_pusher", "Paper Pusher", "Approve 100 administrative documents.", "📄"
+    "paper_pusher", "Efficient Office", "Approve 100 administrative documents.", "📄"
 )
 def _paper_pusher(s: GameState) -> bool:
     return s.stats.total_clicks >= 100
 
 
 @ACHIEVEMENTS.register(
-    "administrative_genius", "Administrative Genius", "Approve 1,000 documents. Unread.", "🧠"
+    "administrative_genius", "Administrative Genius", "Approve 1,000 documents.", "🧠"
 )
 def _administrative_genius(s: GameState) -> bool:
     return s.stats.total_clicks >= 1_000
@@ -98,8 +96,8 @@ def _administrative_genius(s: GameState) -> bool:
 
 @ACHIEVEMENTS.register(
     "carpal_tunnel",
-    "Certified Carpal Tunnel",
-    "Approve 10,000 documents. Your wrist resigns.",
+    "Document Champion",
+    "Approve 10,000 documents. Time for a stretch break.",
     "🦴",
 )
 def _carpal_tunnel(s: GameState) -> bool:
@@ -137,7 +135,7 @@ def _small_town(s: GameState) -> bool:
 
 
 @ACHIEVEMENTS.register(
-    "ai_teaching", "AI Is Teaching Everyone", "Hire an AI Professor. What could go wrong?", "🦾"
+    "ai_teaching", "AI Is Teaching Everyone", "Hire an AI Professor, with human oversight.", "🦾"
 )
 def _ai_teaching(s: GameState) -> bool:
     return s.level("ai_professor") >= 1
@@ -145,8 +143,8 @@ def _ai_teaching(s: GameState) -> bool:
 
 @ACHIEVEMENTS.register(
     "too_many_meetings",
-    "Too Many Meetings",
-    "Research 'Meeting About Meetings' or employ 10 Vice-Deans for Meetings.",
+    "Well Coordinated",
+    "Research 'Shared Planning Calendar' or appoint 10 Vice-Deans.",
     "📅",
 )
 def _too_many_meetings(s: GameState) -> bool:
@@ -166,7 +164,7 @@ def _big_brain(s: GameState) -> bool:
 
 
 @ACHIEVEMENTS.register(
-    "eternal_exam", "The Eternal Exam", "Have an exam postponed three times.", "⏳"
+    "eternal_exam", "Flexible Schedule", "Have an exam rescheduled three times.", "⏳"
 )
 def _eternal_exam(s: GameState) -> bool:
     return s.stats.event_counts.get("exam_postponed", 0) >= 3
@@ -180,10 +178,14 @@ def _crisis_manager(s: GameState) -> bool:
 
 
 @ACHIEVEMENTS.register(
-    "pizza_diplomacy", "Pizza Diplomacy", "End a student protest with free pizza.", "🍕"
+    "pizza_diplomacy",
+    "Student Council Partner",
+    "Agree on a fair deal with the student council.",
+    "🤝",
 )
 def _pizza_diplomacy(s: GameState) -> bool:
-    return s.stats.choice_counts.get("student_protest:pizza", 0) >= 1
+    counts = s.stats.choice_counts  # "pizza" was this answer's id in older saves
+    return counts.get("student_protest:council", 0) + counts.get("student_protest:pizza", 0) >= 1
 
 
 @ACHIEVEMENTS.register("peer_reviewed", "Peer Reviewed", "Complete every research upgrade.", "📜")

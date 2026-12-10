@@ -43,7 +43,14 @@ def build_engine(settings: Settings) -> GameEngine:
 
 def build_language_model(settings: Settings) -> OllamaRector | None:
     if settings.ai_provider == "ollama":
-        return OllamaRector(settings.ollama_url, settings.ollama_model, settings.ai_timeout)
+        return OllamaRector(
+            settings.ollama_url,
+            settings.ollama_model,
+            settings.ai_timeout,
+            cpu_only=settings.ollama_device == "cpu",
+            threads=settings.ollama_threads,
+            gpu_layers=settings.ollama_gpu_layers,
+        )
     return None
 
 
@@ -74,6 +81,7 @@ def build_container(settings: Settings) -> Container:
         AIRector(engine, planner, brain),
         DecisionCadence(settings.ai_interval),
         clock,
+        min_real_gap=settings.ai_min_gap,
     )
     return Container(settings, db_engine, games, rector, ollama, HpcLab())
 

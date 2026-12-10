@@ -1,4 +1,5 @@
-"""The actual random events. Fictional, humorous, and hopefully relatable."""
+"""The random events. Fictional, realistic and kind: everyday campus situations,
+never jokes at the expense of staff, students or the administration."""
 
 from collections.abc import Callable
 
@@ -34,10 +35,10 @@ def _ai_present(state: GameState) -> bool:
 EVENTS.register(
     EventDefinition(
         key="professor_disappeared",
-        title="A Professor Has Disappeared",
+        title="A Professor Is Away at a Conference",
         description=(
-            "Last seen heading to a 'quick' conference abroad. Office hours are cancelled "
-            "until further notice. Staff output -40%."
+            "An unexpected invitation to speak abroad. Some classes need cover this week. "
+            "Staff output -40%."
         ),
         icon="🕵️",
         condition=_has_staff,
@@ -45,10 +46,10 @@ EVENTS.register(
         choices=(
             EventChoice(
                 "substitute",
-                "Hire a substitute",
-                "Costs money, restores staff productivity immediately.",
+                "Invite a guest lecturer",
+                "Costs money, classes continue as planned.",
                 Effect(
-                    message="The substitute reads the old slides out loud. Nobody notices.",
+                    message="The guest lecturer was a hit. Classes are back on track.",
                     clear_event_modifiers=True,
                 ),
                 cost_seconds=45,
@@ -56,9 +57,9 @@ EVENTS.register(
             ),
             EventChoice(
                 "wait",
-                "Wait it out",
-                "They will be back. Probably.",
-                Effect(message="The professor returns with a tan and three 'research ideas'."),
+                "Reschedule the classes",
+                "Free. Some classes move to next week.",
+                Effect(message="The professor is back with new ideas for joint research."),
             ),
         ),
         default_choice="wait",
@@ -68,10 +69,10 @@ EVENTS.register(
 EVENTS.register(
     EventDefinition(
         key="student_protest",
-        title="Students Started a Protest",
+        title="Students Ask for Lower Cafeteria Prices",
         description=(
-            "The cafeteria raised the price of coffee by 10 cents. Banners have been painted. "
-            "Student attraction is halved while the protest lasts."
+            "The student council has collected signatures about cafeteria prices. Until it "
+            "is settled, fewer new students apply (attraction halved)."
         ),
         icon="📢",
         weight=1.2,
@@ -79,11 +80,11 @@ EVENTS.register(
         effect=Effect(modifiers=(ModifierSpec("attraction", 0.5, 150, "Student protest"),)),
         choices=(
             EventChoice(
-                "pizza",
-                "Free pizza for everyone",
-                "Expensive, but nobody protests with a mouth full of pizza.",
+                "council",
+                "Meet the council and subsidise prices",
+                "Costs money. A fair deal, agreed together.",
                 Effect(
-                    message="The protest became a pizza party. Reputation up!",
+                    message="Agreement reached with the student council. Reputation up!",
                     reputation=1,
                     reputation_fraction=0.05,
                     clear_event_modifiers=True,
@@ -92,43 +93,43 @@ EVENTS.register(
                 min_cost=40,
             ),
             EventChoice(
-                "committee",
-                "Form a committee to discuss it",
-                "Free. The committee will report back in 2031.",
+                "working_group",
+                "Set up a working group",
+                "Free. A proposal is expected next month.",
                 Effect(
-                    message="The committee formed a sub-committee. Students are unimpressed.",
+                    message="The working group has started. Some students hoped for more.",
                     reputation_fraction=-0.03,
                 ),
             ),
             EventChoice(
-                "ignore",
-                "Pretend nothing is happening",
-                "Close the blinds and approve more documents.",
+                "postpone",
+                "Postpone the discussion",
+                "Free, but the issue stays open.",
                 Effect(
-                    message="Some students transferred out of spite. Reputation took a hit.",
+                    message="Some applicants chose other universities. Reputation took a hit.",
                     reputation_fraction=-0.08,
                     students_fraction=-0.05,
                 ),
             ),
         ),
-        default_choice="ignore",
+        default_choice="postpone",
     )
 )
 
 EVENTS.register(
     EventDefinition(
         key="exam_postponed",
-        title="The Exam Was Postponed!",
+        title="An Exam Was Rescheduled",
         description=(
-            "Due to 'technical reasons' the exam moved to next week. Students celebrate and "
-            "applications rise, but nobody is studying anymore."
+            "A room booking overlap moved an exam to next week. Students welcome the extra "
+            "time, but study a little less this week."
         ),
         icon="🎉",
         effect=Effect(
-            message="Happiness +50% attraction, -20% knowledge for 90 seconds.",
+            message="+50% student attraction, -20% knowledge for 90 seconds.",
             modifiers=(
-                ModifierSpec("attraction", 1.5, 90, "Postponed exam joy"),
-                ModifierSpec("knowledge", 0.8, 90, "Nobody is studying"),
+                ModifierSpec("attraction", 1.5, 90, "Extra study time"),
+                ModifierSpec("knowledge", 0.8, 90, "Relaxed study week"),
             ),
         ),
     )
@@ -137,31 +138,31 @@ EVENTS.register(
 EVENTS.register(
     EventDefinition(
         key="internet_down",
-        title="The Internet Stopped Working",
+        title="Campus Network Outage",
         description=(
-            "Somebody unplugged the router to charge their phone. "
-            "Computer laboratories produce nothing."
+            "A network switch failed in the main building. "
+            "Computer laboratories are offline until it is fixed."
         ),
         icon="📵",
         condition=lambda s: s.level("computer_lab") + s.level("ai_research_center") > 0,
-        effect=Effect(modifiers=(ModifierSpec("tag:lab", 0.0, 120, "No internet"),)),
+        effect=Effect(modifiers=(ModifierSpec("tag:lab", 0.0, 120, "Network outage"),)),
         choices=(
             EventChoice(
                 "restart",
-                "Turn it off and on again",
+                "Restart the equipment",
                 "Free. Works about half of the time.",
                 Effect(
-                    message="It worked! The IT department is shocked.", clear_event_modifiers=True
+                    message="The restart worked. Labs are back online.", clear_event_modifiers=True
                 ),
                 success_chance=0.5,
-                failure=Effect(message="It did not work. It never works."),
+                failure=Effect(message="The restart did not help. IT is still on it."),
             ),
             EventChoice(
                 "pay_it",
-                "Pay for emergency IT support",
-                "Guaranteed fix. Comes with a 40-minute lecture about cables.",
+                "Call emergency IT support",
+                "Costs money. Guaranteed fix.",
                 Effect(
-                    message="The cable is back in the router. Labs are online.",
+                    message="The faulty switch was replaced. Labs are online.",
                     clear_event_modifiers=True,
                 ),
                 cost_seconds=30,
@@ -169,10 +170,10 @@ EVENTS.register(
             ),
             EventChoice(
                 "books",
-                "Read actual books instead",
-                "Free. Gain a little knowledge the old-fashioned way.",
+                "Use the library meanwhile",
+                "Free. A little knowledge, the classic way.",
                 Effect(
-                    message="Someone found the library. Small knowledge boost.",
+                    message="Students moved to the library. Small knowledge boost.",
                     knowledge_seconds=20,
                 ),
             ),
@@ -184,14 +185,14 @@ EVENTS.register(
 EVENTS.register(
     EventDefinition(
         key="deadline_panic",
-        title="Everyone Remembered the Deadline",
-        description="It was yesterday. Administrative activity has reached critical mass.",
+        title="Enrolment Week",
+        description="Applications arrive all at once. The student office is busier than ever.",
         icon="🚨",
         effect=Effect(
             message="Clicks x3 and budget x1.5 for 45 seconds. Click fast!",
             modifiers=(
-                ModifierSpec("click", 3.0, 45, "Deadline panic"),
-                ModifierSpec("budget", 1.5, 45, "Late fees"),
+                ModifierSpec("click", 3.0, 45, "Enrolment week"),
+                ModifierSpec("budget", 1.5, 45, "Enrolment fees"),
             ),
         ),
     )
@@ -200,10 +201,10 @@ EVENTS.register(
 EVENTS.register(
     EventDefinition(
         key="rector_coffee",
-        title="The Rector Bought Another Coffee Machine",
+        title="A New Coffee Machine for the Staff Room",
         description=(
-            "It has 47 buttons. Nobody knows what button 23 does. "
-            "It cost 5% of the budget, but productivity is up."
+            "The staff room got a new coffee machine. "
+            "It cost 5% of the budget, and everyone is a little more productive."
         ),
         icon="☕",
         condition=lambda s: s.wallet.budget >= 50,
@@ -219,17 +220,17 @@ EVENTS.register(
 EVENTS.register(
     EventDefinition(
         key="ai_professor_hired",
-        title="An AI Professor Was Hired (Temporarily)",
+        title="An AI Teaching Assistant Is Piloted",
         description=(
-            "It graded 4,000 essays in a minute and gave everyone a 9.7. Knowledge x3 for a "
-            "while... and bizarre events are now more likely."
+            "A pilot AI assistant helps lecturers give feedback on essays much faster. "
+            "Knowledge x3 for a while, and more AI-related events may follow."
         ),
         icon="🤖",
         weight=0.6,
         condition=_rank_at_least(RankId.DEPARTMENT_COORDINATOR),
         effect=Effect(
             message="Knowledge x3 for 90 seconds.",
-            modifiers=(ModifierSpec("knowledge", 3.0, 90, "AI grading spree"),),
+            modifiers=(ModifierSpec("knowledge", 3.0, 90, "AI feedback pilot"),),
         ),
     )
 )
@@ -237,10 +238,10 @@ EVENTS.register(
 EVENTS.register(
     EventDefinition(
         key="ai_paper",
-        title="The AI Published a Paper Co-Authored by the Coffee Machine",
+        title="An AI-Assisted Research Paper Is Ready",
         description=(
-            "Title: 'On the Thermodynamics of Espresso-Driven Pedagogy'. "
-            "It is somehow being cited already."
+            "Researchers used the AI assistant to help draft a paper on study habits. "
+            "How should it be submitted?"
         ),
         icon="📰",
         weight=0.2,
@@ -248,27 +249,29 @@ EVENTS.register(
         condition=_ai_present,
         choices=(
             EventChoice(
-                "take_credit",
-                "Take credit for it",
-                "60% chance of a big reputation boost, 40% chance reviewers notice the stains.",
+                "disclose_ai",
+                "Submit it with full AI disclosure",
+                "60% chance of acceptance in a good journal.",
                 Effect(
-                    message="Featured on the cover of a journal! Reputation +15%.",
+                    message="Accepted, and praised for transparent AI use! Reputation +15%.",
                     reputation_fraction=0.15,
                 ),
                 success_chance=0.6,
                 failure=Effect(
-                    message="Reviewers noticed the coffee stains. Reputation -5%.",
+                    message="Rejected for now: reviewers asked for more data. Reputation -5%.",
                     reputation_fraction=-0.05,
                 ),
             ),
             EventChoice(
-                "retract",
-                "Retract it politely",
-                "Safe. The coffee machine is disappointed.",
-                Effect(message="Retracted. You learned something anyway.", knowledge_seconds=30),
+                "revise",
+                "Revise it further before submitting",
+                "Safe. More work, more learning.",
+                Effect(
+                    message="The team improved the paper. Knowledge gained.", knowledge_seconds=30
+                ),
             ),
         ),
-        default_choice="retract",
+        default_choice="revise",
     )
 )
 
@@ -277,18 +280,18 @@ EVENTS.register(
         key="accreditation_visit",
         title="Accreditation Committee Visit",
         description=(
-            "Inspectors arrive in 10 minutes. The projector in room 3 has been "
-            "'temporarily' broken since 2019."
+            "Reviewers arrive next week. A few lecture rooms still need "
+            "small repairs and new equipment."
         ),
         icon="📋",
         condition=_rank_at_least(RankId.DEPARTMENT_COORDINATOR),
         choices=(
             EventChoice(
                 "renovate",
-                "Emergency renovation",
-                "Paint everything. Even the things that should not be painted.",
+                "Fix everything before the visit",
+                "Costs money. Rooms and equipment in top shape.",
                 Effect(
-                    message="The inspectors loved the fresh paint smell. Reputation +10%.",
+                    message="The committee praised the facilities. Reputation +10%.",
                     reputation=2,
                     reputation_fraction=0.10,
                 ),
@@ -296,89 +299,91 @@ EVENTS.register(
                 min_cost=150,
             ),
             EventChoice(
-                "poster",
-                "Hide the broken stuff behind a poster",
-                "Free. 50% chance nobody looks behind the poster.",
+                "improvement_plan",
+                "Present an improvement plan",
+                "Free. 50% chance the committee accepts the plan as it is.",
                 Effect(
-                    message="Nobody looked behind the poster. Reputation +3%.",
+                    message="The committee appreciated the honest plan. Reputation +3%.",
                     reputation_fraction=0.03,
                 ),
                 success_chance=0.5,
                 failure=Effect(
-                    message="An inspector looked behind the poster. Reputation -10%.",
-                    reputation_fraction=-0.10,
+                    message="The committee asked for a follow-up visit. Reputation -5%.",
+                    reputation_fraction=-0.05,
                 ),
             ),
             EventChoice(
-                "hope",
-                "Hope for the best",
-                "A classic strategy.",
+                "as_usual",
+                "Proceed as usual",
+                "Free. No special preparation.",
                 Effect(
-                    message="The report says 'room for improvement'. Reputation -6%.",
+                    message="The report lists several recommendations. Reputation -6%.",
                     reputation_fraction=-0.06,
                 ),
             ),
         ),
-        default_choice="hope",
+        default_choice="as_usual",
     )
 )
 
 EVENTS.register(
     EventDefinition(
         key="wifi_password",
-        title="The Wi-Fi Password Was Changed",
+        title="Wi-Fi Security Update",
         description=(
-            "The new password is on a sticky note in an office that is always locked. "
-            "Knowledge -30% for 60 seconds."
+            "The campus Wi-Fi was updated for better security, and every device must log in "
+            "again. Knowledge -30% for 60 seconds."
         ),
         icon="🔒",
-        effect=Effect(modifiers=(ModifierSpec("knowledge", 0.7, 60, "No Wi-Fi password"),)),
+        effect=Effect(modifiers=(ModifierSpec("knowledge", 0.7, 60, "Wi-Fi re-login"),)),
     )
 )
 
 EVENTS.register(
     EventDefinition(
         key="printer_jam",
-        title="The Printer Is Jammed (Again)",
-        description="It is not out of paper. It is out of patience. Click power halved.",
+        title="Office Printer Needs Maintenance",
+        description="The office printer is due for service. Paperwork is slower (clicks x0.5).",
         icon="🖨️",
-        effect=Effect(modifiers=(ModifierSpec("click", 0.5, 90, "Jammed printer"),)),
+        effect=Effect(modifiers=(ModifierSpec("click", 0.5, 90, "Printer maintenance"),)),
         choices=(
             EventChoice(
-                "kick",
-                "Kick it",
-                "Free. Works 60% of the time, every time.",
-                Effect(message="A perfect kick. The printer purrs.", clear_event_modifiers=True),
+                "clear_jam",
+                "Clear the paper tray yourself",
+                "Free. Works 60% of the time.",
+                Effect(
+                    message="Paper jam cleared. Printing works again.", clear_event_modifiers=True
+                ),
                 success_chance=0.6,
-                failure=Effect(message="The printer is now jammed AND offended."),
+                failure=Effect(message="Still not printing. It needs a technician."),
             ),
             EventChoice(
                 "technician",
-                "Call the printer technician",
-                "Guaranteed fix, eventually.",
+                "Call the technician",
+                "Costs money. Guaranteed fix.",
                 Effect(
-                    message="Fixed. The technician also fixed your posture.",
+                    message="Serviced and working like new.",
                     clear_event_modifiers=True,
                 ),
                 cost_seconds=20,
                 min_cost=15,
             ),
             EventChoice(
-                "by_hand",
-                "Approve documents by hand",
-                "Free. Slow. Character building.",
-                Effect(message="Your handwriting is now legally a font."),
+                "digital",
+                "Switch to digital signatures for now",
+                "Free. A little slower today.",
+                Effect(message="Documents are signed digitally until the printer is back."),
             ),
         ),
-        default_choice="by_hand",
+        default_choice="digital",
     )
 )
 
 EVENTS.register(
     EventDefinition(
         key="erasmus_wave",
-        title="Erasmus Students Have Arrived",
-        description="They brought enthusiasm, accents and zero idea where the classrooms are.",
+        title="Exchange Students Have Arrived",
+        description="A new group of Erasmus+ exchange students joined this semester. Welcome!",
         icon="🌍",
         condition=_rank_at_least(RankId.DEPARTMENT_COORDINATOR),
         effect=Effect(
@@ -392,25 +397,26 @@ EVENTS.register(
 EVENTS.register(
     EventDefinition(
         key="lost_documents",
-        title="Someone Lost the Stamped Documents",
-        description="All 300 copies. In triplicate. The originals were the copies.",
+        title="Signed Documents Were Misfiled",
+        description="A batch of signed forms ended up in the wrong archive box.",
         icon="🗃️",
         choices=(
             EventChoice(
                 "redo",
-                "Redo all the paperwork",
+                "Re-issue the documents",
                 "Free, but click power is halved for two minutes.",
                 Effect(
-                    message="The paperwork is redone. Your stamp hand needs a vacation.",
+                    message="All documents were re-issued. A busy afternoon in the office.",
                     modifiers=(ModifierSpec("click", 0.5, 120, "Redoing paperwork"),),
                 ),
             ),
             EventChoice(
-                "blame_intern",
-                "Blame the intern",
-                "Free. There is no intern. People will notice.",
+                "search_archive",
+                "Search the archive",
+                "Free, but some students wait for their certificates.",
                 Effect(
-                    message="The intern did not exist. Reputation -2%.", reputation_fraction=-0.02
+                    message="Found them, a few days late. Reputation -2%.",
+                    reputation_fraction=-0.02,
                 ),
             ),
         ),
@@ -422,7 +428,7 @@ EVENTS.register(
     EventDefinition(
         key="viral_lecture",
         title="A Lecture Went Viral",
-        description="A lecturer's chalk-throwing technique has 3 million views.",
+        description="A lecturer's clear explanation of a hard topic has 3 million views.",
         icon="🎬",
         condition=lambda s: s.level("lecturer") > 0,
         effect=Effect(
@@ -438,7 +444,7 @@ EVENTS.register(
     EventDefinition(
         key="grant_awarded",
         title="Research Grant Approved!",
-        description="After 214 pages of forms, the Ministry of Fictional Funding said yes.",
+        description="A research proposal from your staff was funded by a (fictional) science fund.",
         icon="💶",
         weight=0.8,
         effect=Effect(
@@ -452,34 +458,34 @@ EVENTS.register(
 EVENTS.register(
     EventDefinition(
         key="heating_broken",
-        title="The Heating Broke in January",
-        description="Students are taking notes in gloves. The ink froze.",
+        title="Heating Problem in January",
+        description="The heating in one building failed during a cold week.",
         icon="🥶",
         condition=lambda s: s.wallet.students >= 10,
         choices=(
             EventChoice(
                 "repair",
                 "Repair it right now",
-                "Costs money. Everyone stays warm and happy.",
-                Effect(message="Warm again. Someone already complains it's too hot."),
+                "Costs money. Everyone stays warm.",
+                Effect(message="Repaired. The building is warm again."),
                 cost_seconds=60,
                 min_cost=30,
             ),
             EventChoice(
                 "blankets",
-                "Hand out blankets",
-                "Free. Fewer students want to enroll for two minutes.",
+                "Move classes to warmer rooms",
+                "Free. Crowded rooms: fewer applicants for two minutes.",
                 Effect(
-                    message="Lectures now look like a sleepover.",
+                    message="Classes moved to other buildings until the repair.",
                     modifiers=(ModifierSpec("attraction", 0.7, 120, "Cold classrooms"),),
                 ),
             ),
             EventChoice(
                 "online",
                 "Move lectures online",
-                "Free. Cameras off, knowledge -20% for two minutes.",
+                "Free. Knowledge -20% for two minutes.",
                 Effect(
-                    message="Every lecture now starts with 'can you hear me?'.",
+                    message="Lectures run online until the repair.",
                     modifiers=(ModifierSpec("knowledge", 0.8, 120, "Online lectures"),),
                 ),
             ),

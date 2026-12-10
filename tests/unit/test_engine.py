@@ -146,6 +146,6 @@ def test_snapshot_explains_locks_and_costs(engine: GameEngine, builder: GameStat
     assert items["small_classroom"].next_cost.budget == pytest.approx(15 * 1.15)
     assert not items["computer_lab"].unlocked
     assert "Department Coordinator" in (items["computer_lab"].locked_reason or "")
-    assert items["triplicate_forms"].locked_reason == "Requires 'Rubber Stamp 2.0' first."
+    assert items["triplicate_forms"].locked_reason == "Requires 'Faster Approvals' first."
     assert snap.rank.next_title == "Department Coordinator"
-    assert {b.name for b in snap.research_branches} >= {"Bureaucracy", "Caffeine"}
+    assert {b.name for b in snap.research_branches} >= {"Administration", "Caffeine"}

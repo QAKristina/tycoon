@@ -26,7 +26,7 @@ RICH = 1e15
         ("small_classroom", 0, {}, InvalidQuantity),
         ("small_classroom", 101, {}, InvalidQuantity),
         ("computer_lab", 1, {}, ItemLocked),  # needs Department Coordinator
-        ("triplicate_forms", 1, {}, ItemLocked),  # needs Rubber Stamp 2.0
+        ("triplicate_forms", 1, {}, ItemLocked),  # needs Faster Approvals
         ("rubber_stamp", 1, {"rubber_stamp": 1}, MaxLevelReached),
         ("fist", 2, {"fist": 4}, InvalidQuantity),
     ],

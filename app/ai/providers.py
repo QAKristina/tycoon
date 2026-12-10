@@ -100,20 +100,33 @@ class OllamaRector:
         model: str,
         timeout: float = 10.0,
         client: httpx.Client | None = None,
+        cpu_only: bool = False,
+        threads: int | None = None,
+        gpu_layers: int | None = None,
     ) -> None:
+        self._gpu_layers = gpu_layers
         self.model = model
+        self._cpu_only = cpu_only
+        self._threads = threads
         self._url = base_url.rstrip("/") + "/api/chat"
         self._tags_url = base_url.rstrip("/") + "/api/tags"
         self._timeout = timeout
         self._client = client or httpx.Client(timeout=timeout)
 
     def request_body(self, observation: Observation) -> dict[str, Any]:
+        options: dict[str, Any] = {"temperature": 0.7, "num_predict": 120, "num_ctx": 2048}
+        if self._cpu_only:
+            options["num_gpu"] = 0  # no layers on the GPU: it stays free for the screen
+        elif self._gpu_layers is not None:
+            options["num_gpu"] = self._gpu_layers
+        if self._threads:
+            options["num_thread"] = self._threads
         return {
             "model": self.model,
             "stream": False,
             "format": DECISION_JSON_SCHEMA,
             # A small context window keeps the model's memory footprint low on a laptop.
-            "options": {"temperature": 0.7, "num_predict": 160, "num_ctx": 2048},
+            "options": options,
             "keep_alive": "30m",
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},

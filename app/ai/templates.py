@@ -11,7 +11,7 @@ from typing import Any
 
 TEMPLATES: dict[str, tuple[str, ...]] = {
     "build": (
-        "Day {day}. Built a {what}. The architects wanted marble; I said 'spreadsheet says no'.",
+        "Day {day}. Built a {what}. Built on time and on budget.",
         "Day {day}. A brand new {what}! Students will need a map. And a coffee.",
     ),
     "faculty": (
@@ -23,15 +23,15 @@ TEMPLATES: dict[str, tuple[str, ...]] = {
         "Day {day}. Research project '{what}' approved. The lab coats are ironed.",
     ),
     "hire": (
-        "Day {day}. Hired a {what}. Onboarding took four forms and one very long sigh.",
-        "Day {day}. Welcome, {what}! Your desk is next to the printer. Courage.",
+        "Day {day}. Hired a {what}. Onboarding went smoothly.",
+        "Day {day}. Welcome, {what}! The team is glad to have you.",
     ),
     "upgrade": (
-        "Day {day}. {what}. A little bigger, a little better, a little more paperwork.",
+        "Day {day}. {what}. A little bigger, a little better.",
         "Day {day}. {what}. Nobody noticed the new floor except the elevator.",
     ),
     "milestone": (
-        "Day {day}. {what}. Milestone reached, output doubled, the staff are suspicious.",
+        "Day {day}. {what}. Milestone reached, output doubled, the staff are delighted.",
         "Day {day}. {what}! A milestone: twice the output for the same coffee budget.",
     ),
     "resolve_event": (
@@ -43,8 +43,8 @@ TEMPLATES: dict[str, tuple[str, ...]] = {
         "Day {day}. Not buying anything yet: {what} is worth the wait.",
     ),
     "wait": (
-        "Day {day}. Did nothing on purpose. Saving up is also a strategy. A boring one.",
-        "Day {day}. Watched the budget grow. It is like a garden, but with invoices.",
+        "Day {day}. Did nothing on purpose. Saving up is also a strategy.",
+        "Day {day}. Watched the budget grow. Patience pays, like in a garden.",
     ),
 }
 

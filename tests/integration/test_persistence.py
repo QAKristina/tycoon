@@ -48,9 +48,9 @@ def test_pending_event_and_modifiers_round_trip(service: GameService, db_url: st
     reloaded = service.get_state(player_id)
     pending = reloaded.pending_event
     assert pending is not None and pending.id == spawned.pending_event.id
-    assert [c.id for c in pending.choices] == ["kick", "technician", "by_hand"]
+    assert [c.id for c in pending.choices] == ["clear_jam", "technician", "digital"]
 
-    service.resolve_event(player_id, pending.id, "by_hand", request_id="resolve-0001")
+    service.resolve_event(player_id, pending.id, "digital", request_id="resolve-0001")
     final = service.get_state(player_id)
     assert final.pending_event is None
     assert final.events[0].status is EventStatus.RESOLVED

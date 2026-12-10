@@ -90,7 +90,7 @@ def test_research_tree_is_a_composite(catalog: Catalog) -> None:
     assert tree.total() == len(research)
     assert {u.id for u in tree} == {r.id for r in research}
     assert tree.completed({"rubber_stamp": 1, "double_espresso": 1}) == 2
-    bureaucracy = next(b for b in tree.children if getattr(b, "name", "") == "Bureaucracy")
+    bureaucracy = next(b for b in tree.children if getattr(b, "name", "") == "Administration")
     assert bureaucracy.completed({"rubber_stamp": 1}) == 1
 
 

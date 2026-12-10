@@ -92,9 +92,7 @@ class MaxLevelValidator(PurchaseValidator):
 class AffordabilityValidator(PurchaseValidator):
     def check(self, request: PurchaseRequest) -> None:
         if not request.state.wallet.can_afford(request.cost):
-            raise InsufficientResources(
-                "The budget committee laughed at your request. Not enough resources."
-            )
+            raise InsufficientResources("Not enough resources for this yet.")
 
 
 def build_purchase_chain(

@@ -2,7 +2,7 @@
 
 > **Start with one student. End with an educational empire.**
 
-A browser idle/clicker tycoon game about turning a one-classroom university into an absurdly
+A browser idle/clicker tycoon game about turning a one-classroom university into a thriving,
 successful educational empire. Approve paperwork, build classrooms and coffee machines, hire
 professors, open faculties, survive random university crises and climb the career ladder from
 *Student Representative* to *University Emperor*.
@@ -11,7 +11,7 @@ Built for the **Advanced Programming** course as a showcase of clean Python arch
 FastAPI + SQLAlchemy backend, a server-authoritative game engine, vanilla JS frontend,
 design patterns used where they actually help, and a full quality toolchain.
 
-> *A fan-made parody. Not affiliated with or endorsed by the University of Donja Gorica.
+> *A fan-made student project. Not affiliated with or endorsed by the University of Donja Gorica.
 > All numbers, people and events are fictional.*
 
 **Forum edition (3rd HPC & AI Forum, December 2026):** the game is also a playful *digital twin*
@@ -162,10 +162,10 @@ Environment variables (or a `.env` file), all prefixed with `TYCOON_`:
 * **Staff** – people producing knowledge and money (and vulnerable to staff disasters).
 * **Faculties** – FIST, Economics, Applied Sciences, Arts, International Relations; 5 levels
   each with university-wide bonuses (cost Budget **and** Knowledge).
-* **Research** – one-time upgrades in five branches (Bureaucracy, Caffeine, Teaching,
+* **Research** – one-time upgrades in five branches (Administration, Caffeine, Teaching,
   Technology, Marketing); each step requires the previous one.
-* **Events** – every ~1-2 minutes something happens: the internet dies, students protest,
-  an AI professor publishes a paper co-authored by the coffee machine… Many offer choices
+* **Events** – every ~1-2 minutes something happens: a network outage, a student council request,
+  an accreditation visit, an AI-assisted research paper… Many offer choices
   with real costs and consequences; ignoring them applies the (usually bad) default.
 * **Ranks** – Student Representative → Department Coordinator → Dean → Vice-Rector → Rector →
   University Emperor. Each promotion boosts production and click power and unlocks new

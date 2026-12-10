@@ -127,7 +127,7 @@ def test_chance_based_choice_uses_the_failure_branch(
     record = state.pending_event
     assert record is not None
     engine.resolve_event(state, record.id, "restart", now=2)
-    assert record.outcome == "It did not work. It never works."
+    assert record.outcome == "The restart did not help. IT is still on it."
     assert any(m.target == "tag:lab" for m in state.active_modifiers(3))
 
 
@@ -142,7 +142,7 @@ def test_ignored_event_expires_with_default_choice(
     reputation = state.wallet.reputation
     ctx = engine.sync(state, now=1 + Balance().event_choice_timeout + 1)
     assert record.status is EventStatus.EXPIRED
-    assert record.chosen == "ignore"
+    assert record.chosen == "postpone"
     assert state.wallet.reputation < reputation
     assert any(n.message.startswith("Ignored.") for n in ctx.notifications)
 
@@ -154,15 +154,15 @@ def test_resolve_errors(catalog: Catalog, builder: GameStateBuilder) -> None:
     record = state.pending_event
     assert record is not None
     with pytest.raises(EventNotFound):
-        engine.resolve_event(state, "nope", "pizza", now=2)
+        engine.resolve_event(state, "nope", "council", now=2)
     with pytest.raises(InvalidChoice):
         engine.resolve_event(state, record.id, "dance", now=2)
     state.wallet.budget = 0
     with pytest.raises(InsufficientResources):
-        engine.resolve_event(state, record.id, "pizza", now=2)
-    engine.resolve_event(state, record.id, "committee", now=2)
+        engine.resolve_event(state, record.id, "council", now=2)
+    engine.resolve_event(state, record.id, "working_group", now=2)
     with pytest.raises(EventNotFound):
-        engine.resolve_event(state, record.id, "committee", now=3)
+        engine.resolve_event(state, record.id, "working_group", now=3)
 
 
 def test_choice_price_scales_with_income() -> None:

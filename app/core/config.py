@@ -35,6 +35,14 @@ class Settings(BaseSettings):
     ai_timeout: float = Field(default=10.0, gt=0, le=60)
     ai_interval: float = Field(default=25.0, ge=5, le=600)  # game-seconds between decisions
     ai_rollouts: int = Field(default=2, ge=1, le=50)
+    ai_min_gap: float = Field(default=2.0, ge=0.5, le=120)  # real seconds between decisions
+    # Where Ollama runs the model: "gpu" (fast) or "cpu" (frees the GPU, e.g. while
+    # recording a video or rendering on a weak laptop). Threads: None = Ollama decides.
+    ollama_device: Literal["gpu", "cpu"] = "gpu"
+    ollama_threads: int | None = Field(default=None, ge=1, le=64)
+    # Layers Ollama puts on the GPU (None = Ollama decides; 99 = all). Ollama's own split can
+    # keep half the model on the CPU, which makes every decision slow and the GPU busy longer.
+    ollama_gpu_layers: int | None = Field(default=None, ge=0, le=999)
     ai_background: bool = True  # tests switch the background thread off
 
     # Forum demo mode (?demo=1): prepared save, speed-up, trigger buttons.

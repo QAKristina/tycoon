@@ -85,9 +85,14 @@ const STAFF_LOOK = {
 // ----------------------------------------------------------------------------- world
 
 export class World {
-  constructor(canvas, { onPlotClick, onMainClick, onAlertClick }) {
+  constructor(canvas, { onPlotClick, onMainClick, onAlertClick, maxFps = 60, maxDpr = 2 }) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
+    // alpha:false lets the browser skip blending the canvas with the page: cheaper frames.
+    this.ctx = canvas.getContext("2d", { alpha: false });
+    // Frame and resolution caps: a demo recorded on a laptop shares the GPU with the
+    // screen recorder (and maybe a local language model), so it draws less often.
+    this.frameMs = 1000 / Math.max(10, maxFps);
+    this.maxDpr = maxDpr;
     this.callbacks = { onPlotClick, onMainClick, onAlertClick };
     this.state = null;
     this.catalog = new Map();
@@ -354,7 +359,7 @@ export class World {
   }
 
   #resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
     const rect = this.canvas.getBoundingClientRect();
     this.view = { w: rect.width, h: rect.height, dpr, left: rect.left, top: rect.top };
     this.canvas.width = Math.round(rect.width * dpr);
@@ -493,7 +498,11 @@ export class World {
   // ---------------------------------------------------------------- frame
 
   #frame(now) {
-    const dt = Math.min(0.05, (now - (this.lastFrame ?? now)) / 1000);
+    if (this.lastFrame !== undefined && now - this.lastFrame < this.frameMs - 1) {
+      requestAnimationFrame((t) => this.#frame(t)); // skip: frame cap
+      return;
+    }
+    const dt = Math.min(0.1, (now - (this.lastFrame ?? now)) / 1000);
     this.lastFrame = now;
     this.time += dt;
     if (this.state) {

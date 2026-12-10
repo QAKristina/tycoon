@@ -90,7 +90,7 @@ class DepartmentCoordinator(RankState):
 class Dean(RankState):
     rank_id = RankId.DEAN
     title = "Dean"
-    motto = "Your signature is now required on documents you will never read."
+    motto = "You now lead a faculty. Your door is always open."
     requirement = Requirement(students=200, reputation=60)
     production_bonus = 0.10
     click_multiplier = 2.0
@@ -103,7 +103,7 @@ class Dean(RankState):
 class ViceRector(RankState):
     rank_id = RankId.VICE_RECTOR
     title = "Vice-Rector"
-    motto = "You have a parking spot with your name on it. Someone is parked in it."
+    motto = "You coordinate teaching and research across the university."
     requirement = Requirement(students=1_500, reputation=5_000)
     production_bonus = 0.20
     click_multiplier = 3.0
@@ -116,7 +116,7 @@ class ViceRector(RankState):
 class Rector(RankState):
     rank_id = RankId.RECTOR
     title = "Rector"
-    motto = "The dream is real. The coffee machine bows when you walk by."
+    motto = "The dream is real. The whole campus works together."
     requirement = Requirement(students=8_000, reputation=200_000)
     production_bonus = 0.35
     click_multiplier = 5.0
@@ -129,7 +129,7 @@ class Rector(RankState):
 class UniversityEmperor(RankState):
     rank_id = RankId.UNIVERSITY_EMPEROR
     title = "University Emperor"
-    motto = "One student became an empire. Lectures now start when YOU arrive."
+    motto = "One student became a world-class university."
     requirement = Requirement(students=40_000, reputation=5_000_000)
     production_bonus = 0.60
     click_multiplier = 10.0
