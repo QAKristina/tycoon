@@ -76,7 +76,7 @@ function applyState(state, { force = false } = {}) {
 /** Interpolated values for display only. */
 function view() {
   const s = game.state;
-  const dt = (performance.now() - game.receivedAt) / 1000;
+  const dt = game.paused ? 0 : (performance.now() - game.receivedAt) / 1000;
   const r = s.resources;
   const unacknowledged = (game.pendingClicks + game.inflightClicks) * s.click_value;
   let students = r.students;
@@ -424,6 +424,8 @@ async function resetDemo() {
 }
 
 function setSpeedButtons(speed) {
+  game.paused = speed === 0;
+  document.body.classList.toggle("paused", game.paused);
   document.querySelectorAll("#demo-speed [data-speed]").forEach((b) => {
     b.classList.toggle("active", Number(b.dataset.speed) === speed);
   });
@@ -432,13 +434,19 @@ function setSpeedButtons(speed) {
 async function setupDemo() {
   document.body.classList.add("demo");
   $("#demo-bar").hidden = false;
+  api.demoSpeed().then((res) => setSpeedButtons(res.speed)).catch(() => {});
   $("#demo-speed").addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-speed]");
     if (!btn) return;
     try {
       const res = await api.setSpeed(Number(btn.dataset.speed));
       setSpeedButtons(res.speed);
-      ui.toast({ kind: "rank", title: `Time runs ${res.speed}× faster`, message: "Enforced on the server, demo saves only.", icon: "⏩" }, 2500);
+      if (res.speed === 0) {
+        ui.toast({ kind: "rank", title: "Paused", message: "Game time is frozen on the server. Open “how it decided” in the AI panel.", icon: "⏸" }, 3500);
+      } else {
+        ui.toast({ kind: "rank", title: `Time runs ${res.speed}× faster`, message: "Enforced on the server, demo saves only.", icon: "⏩" }, 2500);
+      }
+      refresh();
     } catch (error) {
       showError(error);
     }

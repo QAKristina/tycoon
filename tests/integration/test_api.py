@@ -232,3 +232,22 @@ def test_level_purchases_bulk_milestone_and_idempotency(
     )
     assert broke.status_code == 400  # 8 levels to the milestone: not affordable yet
     assert after["happiness"] == 1.0 and after["balance_profile"] == "balance_v1"
+
+
+def test_demo_pause_freezes_game_time_and_last_decision(client: TestClient) -> None:
+    demo = client.post("/api/demo").json()
+    headers = {"X-Player-Id": demo["player_id"]}
+    assert client.put("/api/demo/speed", json={"speed": 0}, headers=headers).json() == {
+        "speed": 0.0
+    }
+    assert client.get("/api/demo/speed", headers=headers).json() == {"speed": 0.0}
+    t1 = client.get("/api/game", headers=headers).json()["server_time"]
+    t2 = client.get("/api/game", headers=headers).json()["server_time"]
+    assert t2 == pytest.approx(t1, abs=1e-3)  # paused: game time does not move
+    assert client.get("/api/ai/last", headers=headers).json() == {}
+    rector = client.app.state.container.rector  # type: ignore[attr-defined]
+    client.put("/api/ai/mode", json={"mode": "advisor"}, headers=headers)
+    rector.run_turn(demo["player_id"])
+    last = client.get("/api/ai/last", headers=headers).json()
+    assert last["observation"]["observation_version"] == 2
+    assert last["action_id"] in {a["id"] for a in last["observation"]["legal_actions"]}

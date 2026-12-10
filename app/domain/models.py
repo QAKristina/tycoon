@@ -173,7 +173,10 @@ class PlayerSettings:
         is resolved - at 100x a 90-second decision window would last under a second.
         """
         if self.last_real and self.speed != 1.0 and not paused:
-            gap = min(max(0.0, real_now - self.last_real), max_gap)
+            gap = max(0.0, real_now - self.last_real)
+            if self.speed > 1.0:
+                gap = min(gap, max_gap)  # a long absence is not 100x fast-forwarded
+            # speed 0 = demo pause: game time stands still however long it lasts.
             self.time_offset += (self.speed - 1.0) * gap
         self.last_real = real_now
 

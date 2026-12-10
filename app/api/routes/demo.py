@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api", tags=["demo"])
 
 
 class SpeedRequest(BaseModel):
-    speed: Literal[1, 10, 100]
+    speed: Literal[0, 1, 10, 100]  # 0 = pause
 
 
 def _demo_on(container: Container) -> None:
@@ -33,9 +33,15 @@ def start_demo(container: ContainerDep) -> GameStateOut:
 def set_speed(
     body: SpeedRequest, player_id: PlayerIdDep, container: ContainerDep
 ) -> dict[str, float]:
-    """1x / 10x / 100x game time - enforced on the server, demo universities only."""
+    """Pause (0) / 1x / 10x / 100x game time - enforced on the server, demo saves only."""
     _demo_on(container)
     return {"speed": container.games.set_speed(player_id, float(body.speed)).speed}
+
+
+@router.get("/demo/speed")
+def get_speed(player_id: PlayerIdDep, container: ContainerDep) -> dict[str, float]:
+    """Current speed (0 = paused), so a reloaded page shows the right button."""
+    return {"speed": container.games.settings(player_id).speed}
 
 
 @router.post("/demo/event", response_model=ActionOut)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, status
 
 from app.api.schemas.ai import RectorStatusOut, SetModeRequest
@@ -15,6 +17,12 @@ router = APIRouter(prefix="/api/ai", tags=["ai rector"])
 def rector_status(player_id: PlayerIdDep, rector: RectorDep) -> RectorStatusOut:
     """Mode, active brain (planner / Ollama / offline fallback) and the Rector's Diary."""
     return RectorStatusOut.model_validate(rector.status(player_id))
+
+
+@router.get("/last")
+def last_decision(player_id: PlayerIdDep, rector: RectorDep) -> dict[str, Any]:
+    """The observation the Rector saw for its latest decision and what it answered."""
+    return rector.last_turn(player_id) or {}
 
 
 @router.put("/mode", response_model=RectorStatusOut)

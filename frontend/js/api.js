@@ -114,6 +114,14 @@ export class Api {
     return this.#request("PUT", "/api/demo/speed", { speed });
   }
 
+  demoSpeed() {
+    return this.#request("GET", "/api/demo/speed");
+  }
+
+  lastDecision() {
+    return this.#request("GET", "/api/ai/last");
+  }
+
   triggerEvent() {
     return this.#request("POST", "/api/demo/event");
   }

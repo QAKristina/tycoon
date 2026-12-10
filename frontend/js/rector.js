@@ -131,6 +131,58 @@ export class RectorPanel {
     if (changed) this.onChanged();
   }
 
+  /** "How it decided": the observation the AI saw and the answer it gave (latest decision). */
+  async explain() {
+    const dialog = document.getElementById("explain-dialog");
+    const body = document.getElementById("explain-body");
+    let last = {};
+    try {
+      last = await this.api.lastDecision();
+    } catch {
+      /* shown as "no decision yet" below */
+    }
+    if (!last.observation) {
+      body.innerHTML = `<h2>How the AI Rector decided</h2><p class="muted">No decision since the server started.
+        Switch on Advisor or Autopilot, or press “think now”, then open this again.</p>`;
+      dialog.showModal();
+      return;
+    }
+    const o = last.observation;
+    const r = o.resources;
+    const num = (v) => (v === undefined || v === null ? "–" : Number(v).toLocaleString("en", { maximumFractionDigits: 1 }));
+    const cost = (c) => (c ? [c.budget ? `€${num(c.budget)}` : "", c.kp ? `${num(c.kp)} KP` : ""].filter(Boolean).join(" + ") : "free");
+    const rows = o.legal_actions.map((a) => {
+      const p = a.projected_10min || {};
+      const chosen = a.id === last.action_id;
+      const extra = [a.reaches_milestone ? "★ milestone" : "", a.time_to_afford_s ? `save up ~${a.time_to_afford_s}s` : ""].filter(Boolean).join(" · ");
+      return `<tr class="${chosen ? "chosen" : ""}"><td>${chosen ? "✅ " : ""}${esc(a.what)}<small>${esc(a.id)}${extra ? ` · ${esc(extra)}` : ""}</small></td>
+        <td class="n">${esc(cost(a.cost))}</td><td class="n">${p.score ?? 0}</td><td class="n">${p.kp_pct ? `${p.kp_pct > 0 ? "+" : ""}${p.kp_pct}%` : "–"}</td></tr>`;
+    }).join("");
+    const brain = last.fallback_reason ? `planner (fallback: ${esc(last.fallback_reason)})` : `${esc(last.provider)} · ${esc(last.model)}`;
+    body.innerHTML = `
+      <h2>How the AI Rector decided</h2>
+      <div class="explain-grid">
+        <section>
+          <h3>1 · What it saw <small>(observation v${o.observation_version}, built by the server)</small></h3>
+          <p class="facts"><b>${esc(o.rank.current)}</b> → ${esc(o.rank.next ?? "top rank")} (${o.rank.progress_pct}%) ·
+            €${num(r.budget)} · ${num(r.kp)} KP · ${num(r.students)}/${num(r.student_capacity)} students · 😊 ${Math.round(r.happiness * 100)}%</p>
+          ${o.pending_choice ? `<p class="facts crisis">Crisis: ${esc(o.pending_choice.title)}</p>` : ""}
+          <h3>2 · Legal moves, scored by simulation <small>(10 game-minutes ahead)</small></h3>
+          <table><thead><tr><th>Move</th><th class="n">Cost</th><th class="n">Score</th><th class="n">KP/s</th></tr></thead><tbody>${rows}</tbody></table>
+        </section>
+        <section class="answer">
+          <h3>3 · What the model answered</h3>
+          <p class="quote">“${esc(last.reasoning)}”</p>
+          <p>${esc(last.expected_effect)}</p>
+          <p class="muted">${brain} · ${Math.round(last.latency_ms)} ms · ${esc(last.status)}</p>
+          <h3>4 · Guardrails</h3>
+          <p class="muted">The answer had to be one of the listed moves, valid JSON and kind text; the engine then applied it through the same checks as a human click.</p>
+        </section>
+      </div>
+      <details><summary>Raw JSON the model received</summary><pre>${esc(JSON.stringify(o, null, 1))}</pre></details>`;
+    dialog.showModal();
+  }
+
   async #click(e) {
     const mode = e.target.closest("[data-ai-mode]");
     if (mode) return this.setMode(mode.dataset.aiMode);
@@ -150,6 +202,7 @@ export class RectorPanel {
       await this.api.dismissSuggestion(dismiss.dataset.dismiss).catch(() => {});
       return this.refresh();
     }
+    if (e.target.closest("[data-ai-explain]")) return this.explain();
     if (e.target.closest("[data-ai-now]")) {
       await this.api.decideNow().catch(() => {});
       setTimeout(() => this.refresh(), 1200);

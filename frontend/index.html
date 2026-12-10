@@ -77,7 +77,7 @@
           <button type="button" data-ai-mode="autopilot">🚀 Autopilot</button>
         </div>
         <div class="suggestion" id="rector-suggestion" hidden></div>
-        <h3 class="diary-title">📔 Rector's Diary <button type="button" class="link-btn" data-ai-now>think now</button></h3>
+        <h3 class="diary-title">📔 Rector's Diary <span><button type="button" class="link-btn" data-ai-explain>🔍 how it decided</button> <button type="button" class="link-btn" data-ai-now>think now</button></span></h3>
         <ol class="diary" id="rector-diary"></ol>
         <p class="rector-foot">The AI decides. The engine owns the numbers.</p>
       </section>
@@ -114,6 +114,7 @@
   <div class="demo-bar" id="demo-bar" hidden>
     <span class="demo-tag">🎬 DEMO</span>
     <div class="seg speed" id="demo-speed" role="group" aria-label="Game speed">
+      <button type="button" data-speed="0" title="Pause game time">⏸</button>
       <button type="button" data-speed="1" class="active">1×</button>
       <button type="button" data-speed="10">10×</button>
       <button type="button" data-speed="100">100×</button>
@@ -172,6 +173,12 @@
       </div>
       <p class="fineprint">A fan-made parody game. Not affiliated with or endorsed by UDG. All numbers and events are fictional.</p>
     </form>
+  </dialog>
+
+  <!-- "How it decided": what the AI Rector saw and answered for its latest decision. -->
+  <dialog class="explain" id="explain-dialog" aria-label="How the AI Rector decided">
+    <div id="explain-body"></div>
+    <form method="dialog" class="explain-close"><button class="btn">Close</button></form>
   </dialog>
 
   <div class="loading" id="loading">

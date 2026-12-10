@@ -1,8 +1,9 @@
 """What the AI Rector sees: observation v2, built on the server from the engine.
 
-Compact (measured ~750 tokens early, ~1,100 on a busy campus): built items with their levels, the next locked items,
-active crises and at most ``top_n`` legal actions ranked by the planner, plus
-"wait", every affordable answer to a pending crisis and "save up" options. All
+Compact (measured ~750 tokens early, ~1,100 on a busy campus): built items with
+their levels, the next locked items, active crises and at most ``top_n`` legal
+actions ranked by the planner, plus "wait", every affordable answer to a pending
+crisis and "save up" options. All
 numbers - costs, projections, ``time_to_afford_s`` - are computed here in Python;
 the language model never does arithmetic.
 """

@@ -13,6 +13,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.ai.providers import PROMPT_VERSION
 from app.ai.rector import AIRector, DecisionCadence, RectorMemory, RectorTurn
@@ -65,6 +66,7 @@ class RectorService:
         self._urgent: set[str] = set()
         self._thinking: set[str] = set()
         self._last_real: dict[str, float] = {}
+        self._last_turn: dict[str, dict[str, Any]] = {}  # "How it decided": one per player
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------------ queries
@@ -184,7 +186,25 @@ class RectorService:
         with self._uow_factory() as uow:
             uow.sessions.add_decision(record)
             uow.commit()
+        self._last_turn[player_id] = {
+            "decision_id": record.id,
+            "reason": reason,
+            "observation": turn.observation.payload,
+            "action_id": record.action_id,
+            "reasoning": record.reasoning,
+            "expected_effect": record.expected_effect,
+            "provider": record.provider,
+            "model": record.model,
+            "latency_ms": record.latency_ms,
+            "fallback_reason": record.fallback_reason,
+            "status": record.status.value,
+        }
         return record
+
+    def last_turn(self, player_id: str) -> dict[str, Any] | None:
+        """What the Rector saw and answered last time (kept in memory, not persisted)."""
+        self._games.settings(player_id)  # raises PlayerNotFound
+        return self._last_turn.get(player_id)
 
     # ------------------------------------------------------------------ helpers
 

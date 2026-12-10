@@ -182,7 +182,8 @@ class GameService:
             change(settings)
             if not settings.is_demo and settings.speed != 1.0:
                 raise GameError("Only demo universities can speed up time.")
-            settings.speed = max(1.0, min(MAX_DEMO_SPEED, settings.speed))
+            if settings.speed != 0.0:  # 0 = paused (demo only)
+                settings.speed = max(1.0, min(MAX_DEMO_SPEED, settings.speed))
             uow.sessions.save_settings(settings)
             uow.commit()
             return settings
