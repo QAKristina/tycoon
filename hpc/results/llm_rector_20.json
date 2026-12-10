@@ -1,0 +1,159 @@
+{
+ "description": "20 games per strategy, seeds 0-19, balance_v1, 3 game-hours cap. LLM: llama3.2:3b via Ollama on RTX 2060 6GB (fully on GPU), Ryzen 5 4600H; LLM decides once per game-minute step, guarded with planner fallback.",
+ "date": "2026-12-10",
+ "command": "python -m sim run --strategies llm-rector|rollout-planner --seeds 0-19 --hours 3 --executor serial",
+ "summary": {
+  "llm20": {
+   "games": 20,
+   "reached_rector": 14,
+   "dean_min": {
+    "median": 16.0,
+    "p10": 14.9,
+    "p90": 17.0,
+    "min": 14.0,
+    "max": 17.0,
+    "n": 20
+   },
+   "vice_rector_min": {
+    "median": 67.5,
+    "p10": 59.7,
+    "p90": 80.1,
+    "min": 57.0,
+    "max": 83.0,
+    "n": 20
+   },
+   "rector_min": {
+    "median": 152.0,
+    "p10": 135.9,
+    "p90": 171.7,
+    "min": 135.0,
+    "max": 177.0,
+    "n": 14
+   },
+   "decisions_per_game_median": 166.0,
+   "decision_ms_mean": 1572,
+   "fallbacks_total": 68,
+   "decisions_total": 3229,
+   "wall_s_total": 5076,
+   "wall_s_per_game_median": 258.6,
+   "stalls_total": 0
+  },
+  "plan20": {
+   "games": 20,
+   "reached_rector": 20,
+   "dean_min": {
+    "median": 13.5,
+    "p10": 12.0,
+    "p90": 15.0,
+    "min": 12.0,
+    "max": 15.0,
+    "n": 20
+   },
+   "vice_rector_min": {
+    "median": 54.0,
+    "p10": 47.0,
+    "p90": 66.5,
+    "min": 43.0,
+    "max": 72.0,
+    "n": 20
+   },
+   "rector_min": {
+    "median": 99.0,
+    "p10": 90.7,
+    "p90": 120.4,
+    "min": 87.0,
+    "max": 128.0,
+    "n": 20
+   },
+   "decisions_per_game_median": 211.5,
+   "decision_ms_mean": 99,
+   "fallbacks_total": 0,
+   "decisions_total": 4169,
+   "wall_s_total": 419,
+   "wall_s_per_game_median": 20.5,
+   "stalls_total": 0
+  }
+ },
+ "per_seed_rector_min": {
+  "0": {
+   "llm": 171.0,
+   "planner": 94.0
+  },
+  "1": {
+   "llm": 138.0,
+   "planner": 88.0
+  },
+  "2": {
+   "llm": null,
+   "planner": 95.0
+  },
+  "3": {
+   "llm": 177.0,
+   "planner": 119.0
+  },
+  "4": {
+   "llm": 159.0,
+   "planner": 91.0
+  },
+  "5": {
+   "llm": 139.0,
+   "planner": 100.0
+  },
+  "6": {
+   "llm": null,
+   "planner": 108.0
+  },
+  "7": {
+   "llm": 150.0,
+   "planner": 91.0
+  },
+  "8": {
+   "llm": 164.0,
+   "planner": 128.0
+  },
+  "9": {
+   "llm": 172.0,
+   "planner": 120.0
+  },
+  "10": {
+   "llm": null,
+   "planner": 119.0
+  },
+  "11": {
+   "llm": null,
+   "planner": 118.0
+  },
+  "12": {
+   "llm": 168.0,
+   "planner": 103.0
+  },
+  "13": {
+   "llm": null,
+   "planner": 98.0
+  },
+  "14": {
+   "llm": 154.0,
+   "planner": 124.0
+  },
+  "15": {
+   "llm": 138.0,
+   "planner": 96.0
+  },
+  "16": {
+   "llm": 135.0,
+   "planner": 96.0
+  },
+  "17": {
+   "llm": 135.0,
+   "planner": 108.0
+  },
+  "18": {
+   "llm": null,
+   "planner": 87.0
+  },
+  "19": {
+   "llm": 149.0,
+   "planner": 95.0
+  }
+ }
+}
