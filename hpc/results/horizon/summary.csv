@@ -1,0 +1,8 @@
+group,n,dean_success_pct,dean_median_success_min,dean_mean_capped_min,vice_rector_success_pct,vice_rector_median_success_min,vice_rector_mean_capped_min,rector_success_pct,rector_median_success_min,rector_mean_capped_min,delta_vs_10_mean_min,ci95_low,ci95_high,median_wall_seconds
+Random,100,100.0,17.0,17.59,100.0,43.0,42.84,100.0,77.0,77.22,-25.96,-29.12,-22.95,0.47
+Greedy,100,100.0,14.0,13.5,100.0,44.0,43.61,100.0,99.0,98.86,-4.32,-7.17,-1.54,0.91
+Planner 5,100,100.0,11.0,11.5,100.0,36.0,36.39,100.0,63.0,63.68,-39.5,-42.57,-36.5,9.39
+Planner 10,100,100.0,13.0,13.03,100.0,57.5,57.14,100.0,101.5,103.18,0.0,0.0,0.0,18.47
+Planner 20,100,100.0,13.0,12.75,100.0,53.0,53.87,100.0,101.0,102.89,-0.29,-3.76,3.25,32.53
+Planner 30,100,100.0,13.0,12.94,100.0,51.0,51.71,100.0,103.0,104.35,1.17,-2.13,4.46,46.54
+Planner 60,100,100.0,14.0,14.18,100.0,46.0,47.58,100.0,97.0,100.4,-2.78,-7.22,1.97,93.67
